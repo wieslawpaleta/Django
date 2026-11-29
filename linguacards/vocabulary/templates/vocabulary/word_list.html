@@ -39,10 +39,13 @@
                             <span class="learned-badge">Learned</span>
                         {% endif %}
                     </div> <!-- Closes left side container (Zamyka lewy kontener) -->
-                    <div class="actions"> <!-- Right side action buttons (Przyciski akcji po prawej stronie) -->
-                        <form method="post" action="{% url 'toggle_learned' word.pk %}" class="inline-form">
-                            
-                        </form>
+                    <div class="actions"> <!-- Right container for toggle, edit, and delete actions (Prawy kontener na akcje przełączania, edycji i usuwania) -->
+                        <form method="post" action="{% url 'toggle_learned' word.pk %}" class="inline-form"> <!-- Inline POST form to toggle learned status safely (Wewnętrzny formularz POST do bezpiecznego przełączania statusu nauki) -->
+                            {% csrf_token %} <!-- Django CSRF security token (Token bezpieczeństwa CSRF w Django) -->
+                            <button type="submit" class="btn btn-secondary"> <!-- Button that submits the toggle POST request (Przycisk wysyłający żądanie POST przełączające status) -->
+                                {% if word.is_learned %}Unmark{% else %}Mark Learned{% endif %} <!-- Shows 'Unmark' if already learned, otherwise 'Mark Learned' (Pokazuje 'Unmark', jeśli już nauczone, w przeciwnym razie 'Mark Learned') -->
+                            </button> <!-- Closes toggle button (Zamyka przycisk przełączania) -->
+                        </form> <!-- Closes inline form (Zamyka wewnętrzny formularz) -->
                         <a href="{% url 'update_word' word.pk %}" class="btn btn-secondary">Edit</a> <!-- Edit button (Przycisk edycji) -->
                         <a href="{% url 'delete_word' word.pk %}" class="btn btn-danger">Delete</a> <!-- Delete button (Przycisk usuwania) -->
                     </div> <!-- Closes actions container (Zamyka kontener akcji) -->

@@ -7,6 +7,7 @@ from .forms import WordForm  # Imports our WordForm class (Importuje naszą klas
 def word_list(view_request):  # Defines the word list view function (Definiuje funkcję widoku listy słówek)
     search_query = view_request.GET.get('search', '').strip()  # Gets 'search' query param from URL, defaults to empty string, and removes leading/trailing spaces (Pobiera parametr 'search' z URL, domyślnie pusty tekst i usuwa spacje na początku/końcu)
     selected_language = view_request.GET.get('language', '').strip()  # Gets 'language' query param from URL, defaults to empty string (Pobiera parametr 'language' z URL, domyślnie pusty tekst)
+    selected_status = view_request.GET.get('status', '').strip()  # Gets 'status' filter value ('learned', 'not_learned', or '') from URL (Pobiera wartość filtra 'status' — 'learned', 'not_learned' lub '' — z URL)
 
     words_queryset = Word.objects.all()  # Starts with all Word records from the database (Zaczyna od wszystkich rekordów Word z bazy danych)
 
