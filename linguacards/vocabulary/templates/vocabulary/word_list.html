@@ -23,6 +23,13 @@
                     <option value="{{ lang }}" {% if lang == selected_language %}selected{% endif %}>{{ lang }}</option> <!-- Renders each language option and marks it selected if active (Renderuje każdą opcję języka i zaznacza ją jako wybraną, jeśli jest aktywna) -->
                 {% endfor %} <!-- Closes language loop (Zamyka pętlę języków) -->
             </select> <!-- Closes language select dropdown (Zamyka listę rozwijaną języków) -->
+            
+            <select name="status"> <!-- Dropdown to filter flashcards by learned status (Lista rozwijana do filtrowania fiszek po statusie nauki) -->
+                <option value="" {% if not selected_status %}selected{% endif %}>All Statuses</option> <!-- Option showing both learned and not learned words (Opcja pokazująca zarówno nauczone, jak i nienauczone słówka) -->
+                <option value="learned" {% if selected_status == 'learned' %}selected{% endif %}>Learned</option> <!-- Option showing only learned words (Opcja pokazująca tylko nauczone słówka) -->
+                <option value="not_learned" {% if selected_status == 'not_learned' %}selected{% endif %}>Not Learned</option> <!-- Option showing only not-yet-learned words (Opcja pokazująca tylko jeszcze nienauczone słówka) -->
+            </select> <!-- Closes status select (Zamyka listę rozwijaną statusu) -->
+
             <button type="submit" class="btn btn-primary">Filter</button> <!-- Submits the filter form (Wysyła formularz filtrowania) -->
             {% if search_query or selected_language %} <!-- Shows Reset button only when a search or language filter is active (Pokazuje przycisk Resetuj tylko wtedy, gdy aktywne jest wyszukiwanie lub filtr języka) -->
                 <a href="{% url 'word_list' %}" class="btn btn-secondary">Reset</a> <!-- Clears active filters and shows all words (Czyści aktywne filtry i pokazuje wszystkie słówka) -->
