@@ -148,3 +148,34 @@ CSS
 .inline-form { /* Keeps small action forms like the toggle button aligned inline (Utrzymuje małe formularze akcji, np. przycisk przełączania, w jednej linii) */
     display: inline; /* Displays the form inline with sibling buttons (Wyświetla formularz w jednej linii z sąsiednimi przyciskami) */
 }
+
+.progress-box { /* Styles the learning progress container above the controls (Stylizuje kontener postępu nauki nad kontrolkami) */
+    background-color: #f8fafc; /* Sets a soft light-gray background inside the box (Ustawia delikatne jasnoszare tło wewnątrz pudełka) */
+    border: 1px solid #e2e8f0; /* Adds a subtle border around the progress box (Dodaje subtelne obramowanie wokół pudełka postępu) */
+    border-radius: 8px; /* Rounds corners of the progress box (Zaokrągla rogi pudełka postępu) */
+    padding: 12px 16px; /* Adds inner spacing around text and bar (Dodaje wewnętrzny odstęp wokół tekstu i paska) */
+    margin-bottom: 18px; /* Adds spacing below the progress box (Dodaje odstęp pod pudełkiem postępu) */
+}
+
+.progress-text { /* Styles the text label showing learned vs total words (Stylizuje etykietę tekstową pokazującą nauczone słówka względem wszystkich) */
+    display: flex; /* Aligns counter label and percentage on opposite sides (Wyrównuje etykietę licznika i procent po przeciwnych stronach) */
+    justify-content: space-between; /* Pushes left text and right percentage apart (Rozsuwa lewy tekst i prawy procent) */
+    font-size: 14px; /* Sets readable label font size (Ustawia czytelny rozmiar czcionki etykiety) */
+    font-weight: bold; /* Makes progress text bold (Pogrubia tekst postępu) */
+    color: #1e293b; /* Sets dark slate text color (Ustawia ciemny łupkowy kolor tekstu) */
+    margin-bottom: 8px; /* Adds gap between text and the progress bar track (Dodaje odstęp między tekstem a ścieżką paska postępu) */
+}
+
+.progress-track { /* Styles the outer background track of the progress bar (Stylizuje zewnętrzną ścieżkę tła paska postępu) */
+    width: 100%; /* Stretches bar across full width of the progress box (Rozciąga pasek na pełną szerokość pudełka postępu) */
+    height: 10px; /* Sets a sleek bar height (Ustawia zgrabną wysokość paska) */
+    background-color: #e2e8f0; /* Sets light-gray unfilled track color (Ustawia jasnoszary kolor niewypełnionej ścieżki) */
+    border-radius: 999px; /* Makes the progress bar ends completely rounded (Całkowicie zaokrągla końce paska postępu) */
+    overflow: hidden; /* Clips the inner fill bar to stay inside rounded corners (Przycina wewnętrzny pasek wypełnienia, aby mieścił się w zaokrąglonych rogach) */
+}
+
+.progress-fill { /* Styles the colored fill portion inside the progress bar (Stylizuje kolorową część wypełnienia wewnątrz paska postępu) */
+    height: 100%; /* Matches full height of the progress track (Dopasowuje się do pełnej wysokości ścieżki paska) */
+    background-color: #16a34a; /* Sets a fresh green fill color representing mastered words (Ustawia świeży zielony kolor wypełnienia oznaczający opanowane słówka) */
+    transition: width 0.25s ease; /* Smoothly animates width changes when toggled (Płynnie animuje zmiany szerokości przy przełączaniu statusu) */
+}

@@ -24,6 +24,10 @@ def word_list(view_request):  # Defines the word list view function (Definiuje f
     elif selected_status == 'not_learned':  # Checks if user filtered for not-yet-learned words (Sprawdza, czy użytkownik przefiltrował słówka jeszcze nienauczone)
         words_queryset = words_queryset.filter(is_learned=False)  # Keeps only flashcards where is_learned is False (Zostawia tylko fiszki, gdzie is_learned ma wartość False)
 
+    total_count = Word.objects.count()  # Counts total number of flashcards in the entire Word table (Liczy łączną liczbę fiszek w całej tabeli Word)
+    learned_count = Word.objects.filter(is_learned=True).count()  # Counts how many flashcards are marked as learned (Liczy, ile fiszek jest oznaczonych jako nauczone)
+    progress_percent = round((learned_count / total_count) * 100) if total_count > 0 else 0  # Calculates rounded completion percentage, avoiding division by zero (Oblicza zaokrąglony procent ukończenia, unikając dzielenia przez zero)
+
     available_languages = (  # Prepares sorted unique languages from existing words (Przygotowuje posortowane unikalne języki z istniejących słówek)
         Word.objects.order_by('language')  # Sorts alphabetically by language (Sortuje alfabetycznie po języku)
         .values_list('language', flat=True)  # Extracts language strings as a flat list (Wyciąga nazwy języków jako płaską listę)
@@ -36,6 +40,9 @@ def word_list(view_request):  # Defines the word list view function (Definiuje f
         'search_query': search_query,  # Preserves search input value (Zachowuje wartość pola wyszukiwania)
         'selected_language': selected_language,  # Preserves selected language option (Zachowuje wybraną opcję języka)
         'selected_status': selected_status,  # Preserves selected learned/not_learned status option (Zachowuje wybraną opcję statusu nauczone/nienauczone)
+        'total_count': total_count,
+        'learned_count': learned_count,
+        'progress_percent': progress_percent,
     }  # Closes context dictionary (Zamyka słownik kontekstu)
 
     return render(view_request, 'vocabulary/word_list.html', context_dictionary)  # Renders word_list.html with context (Renderuje word_list.html z kontekstem)
