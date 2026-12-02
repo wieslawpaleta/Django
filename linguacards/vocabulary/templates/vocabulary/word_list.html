@@ -10,6 +10,16 @@
     <div class="container"> <!-- Centered main container (Wyśrodkowany główny kontener) -->
         <h1>My Flashcards</h1> <!-- Main page heading (Główny nagłówek strony) -->
 
+        <div class="progress-box"> <!-- Container showing learned count, total count, and progress bar (Kontener pokazujący liczbę nauczonych, łączną liczbę oraz pasek postępu) -->
+            <div class="progress-text"> <!-- Row with counter text on left and percentage on right (Wiersz z tekstem licznika po lewej i procentem po prawej) -->
+                <span>Learned {{ learned_count }} / Total {{ total_count }}</span> <!-- Displays learned words out of total words (Wyświetla nauczone słówka na tle wszystkich słówek) -->
+                <span>{{ progress_percent }}%</span> <!-- Displays completion percentage (Wyświetla procent ukończenia) -->
+            </div> <!-- Closes progress text row (Zamyka wiersz tekstu postępu) -->
+            <div class="progress-track"> <!-- Outer progress bar track (Zewnętrzna ścieżka paska postępu) -->
+                <div class="progress-fill" style="width: {{ progress_percent }}%;"></div> <!-- Inner bar width driven by progress_percent variable (Wewnętrzna szerokość paska sterowana zmienną progress_percent) -->
+            </div> <!-- Closes progress track (Zamyka ścieżkę paska postępu) -->
+        </div> <!-- Closes progress box (Zamyka pudełko postępu) -->
+
         <div class="actions"> <!-- Groups top navigation buttons horizontally (Grupuje górne przyciski nawigacji w poziomie) -->
             <a href="{% url 'add_word' %}" class="btn btn-primary">+ Add New Word</a> <!-- Button to open add word form (Przycisk otwierający formularz dodawania słówka) -->
             <a href="{% url 'study_mode' %}" class="btn btn-secondary">Study Mode</a> <!-- Button to open random study mode (Przycisk otwierający losowy tryb nauki) -->
