@@ -8,6 +8,7 @@ def word_list(view_request):  # Defines the word list view function (Definiuje f
     search_query = view_request.GET.get('search', '').strip()  # Gets 'search' text from URL query string and strips outer spaces (Pobiera tekst 'search' z parametrów URL i usuwa zewnętrzne spacje)
     selected_language = view_request.GET.get('language', '').strip()  # Gets 'language' filter value from URL query string (Pobiera wartość filtra 'language' z parametrów URL)
     selected_status = view_request.GET.get('status', '').strip()  # Gets 'status' filter value ('learned', 'not_learned', or '') from URL (Pobiera wartość filtra 'status' — 'learned', 'not_learned' lub '' — z URL)
+    selected_sort = view_request.GET.get('sort', 'newest').strip()  # Gets 'sort' option from URL, defaulting to 'newest' if not specified (Pobiera opcję 'sort' z URL, domyślnie ustawiając 'newest', jeśli nie podano)
 
     words_queryset = Word.objects.all()  # Starts with all Word records from the database (Zaczyna od wszystkich rekordów Word z bazy danych)
 
@@ -19,10 +20,18 @@ def word_list(view_request):  # Defines the word list view function (Definiuje f
     if selected_language:  # Filters by language if a specific language was chosen (Filtruje po języku, jeśli wybrano konkretny język)
         words_queryset = words_queryset.filter(language__iexact=selected_language)  # Matches language name ignoring letter case (Dopasowuje nazwę języka bez względu na wielkość liter)
 
-    if selected_status == 'learned':  # Checks if user filtered for learned words only (Sprawdza, czy użytkownik przefiltrował tylko słówka nauczone)
+    if selected_status == 'learned':  # Filters for learned words only (Filtruje tylko słówka nauczone)
         words_queryset = words_queryset.filter(is_learned=True)  # Keeps only flashcards where is_learned is True (Zostawia tylko fiszki, gdzie is_learned ma wartość True)
-    elif selected_status == 'not_learned':  # Checks if user filtered for not-yet-learned words (Sprawdza, czy użytkownik przefiltrował słówka jeszcze nienauczone)
+    elif selected_status == 'not_learned':  # Filters for not-yet-learned words (Filtruje słówka jeszcze nienauczone)
         words_queryset = words_queryset.filter(is_learned=False)  # Keeps only flashcards where is_learned is False (Zostawia tylko fiszki, gdzie is_learned ma wartość False)
+
+    if selected_sort == 'oldest':  # Checks if user chose oldest-first sorting (Sprawdza, czy użytkownik wybrał sortowanie od najstarszych)
+        words_queryset = words_queryset.order_by('created_at')  # Orders records ascending by creation date, oldest first (Sortuje rekordy rosnąco po dacie utworzenia, najstarsze jako pierwsze)
+    elif selected_sort == 'az':  # Checks if user chose alphabetical A-Z sorting (Sprawdza, czy użytkownik wybrał sortowanie alfabetyczne A-Z)
+        words_queryset = words_queryset.order_by('foreign_word')  # Orders records alphabetically by foreign_word (Sortuje rekordy alfabetycznie po polu foreign_word)
+    else:  # Default case when selected_sort is 'newest' or any unknown value (Domyślny przypadek, gdy selected_sort to 'newest' lub dowolna inna wartość)
+        selected_sort = 'newest'  # Normalizes variable to 'newest' so the template dropdown matches (Normalizuje zmienną do 'newest', aby lista rozwijana w szablonie pasowała)
+        words_queryset = words_queryset.order_by('-created_at')  # Orders records descending by creation date using minus sign, newest first (Sortuje rekordy malejąco po dacie utworzenia za pomocą znaku minus, najnowsze jako pierwsze)
 
     total_count = Word.objects.count()  # Counts total number of flashcards in the entire Word table (Liczy łączną liczbę fiszek w całej tabeli Word)
     learned_count = Word.objects.filter(is_learned=True).count()  # Counts how many flashcards are marked as learned (Liczy, ile fiszek jest oznaczonych jako nauczone)
@@ -35,18 +44,18 @@ def word_list(view_request):  # Defines the word list view function (Definiuje f
     )  # Closes language query (Zamyka zapytanie o języki)
 
     context_dictionary = {  # Packs data for rendering the template (Pakuje dane do wyrenderowania szablonu)
-        'words': words_queryset,  # Filtered flashcards to display (Przefiltrowane fiszki do wyświetlenia)
+        'words': words_queryset,  # Filtered and sorted flashcards to display (Przefiltrowane i posortowane fiszki do wyświetlenia)
         'languages': available_languages,  # Unique languages for dropdown (Unikalne języki do listy rozwijanej)
         'search_query': search_query,  # Preserves search input value (Zachowuje wartość pola wyszukiwania)
         'selected_language': selected_language,  # Preserves selected language option (Zachowuje wybraną opcję języka)
         'selected_status': selected_status,  # Preserves selected learned/not_learned status option (Zachowuje wybraną opcję statusu nauczone/nienauczone)
-        'total_count': total_count,
-        'learned_count': learned_count,
-        'progress_percent': progress_percent,
+        'selected_sort': selected_sort,  # Preserves active sorting option for the dropdown (Zachowuje aktywną opcję sortowania dla listy rozwijanej)
+        'total_count': total_count,  # Total number of flashcards in the app (Łączna liczba fiszek w aplikacji)
+        'learned_count': learned_count,  # Number of flashcards marked as learned (Liczba fiszek oznaczonych jako nauczone)
+        'progress_percent': progress_percent,  # Percentage of learned flashcards (0-100) (Procent nauczonych fiszek w zakresie 0-100)
     }  # Closes context dictionary (Zamyka słownik kontekstu)
 
     return render(view_request, 'vocabulary/word_list.html', context_dictionary)  # Renders word_list.html with context (Renderuje word_list.html z kontekstem)
-
 def add_word(view_request):  # Defines the add word view function (Definiuje funkcję widoku dodawania słówka)
     if view_request.method == 'POST':  # Checks if form was submitted (Sprawdza, czy formularz został przesłany)
         form = WordForm(view_request.POST)  # Creates form with posted data (Tworzy formularz z przesłanymi danymi)

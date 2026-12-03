@@ -40,11 +40,18 @@
                 <option value="not_learned" {% if selected_status == 'not_learned' %}selected{% endif %}>Not Learned</option> <!-- Option showing only not-yet-learned words (Opcja pokazująca tylko jeszcze nienauczone słówka) -->
             </select> <!-- Closes status select (Zamyka listę rozwijaną statusu) -->
 
-            <button type="submit" class="btn btn-primary">Filter</button> <!-- Submits the filter form (Wysyła formularz filtrowania) -->
-            {% if search_query or selected_language %} <!-- Shows Reset button only when a search or language filter is active (Pokazuje przycisk Resetuj tylko wtedy, gdy aktywne jest wyszukiwanie lub filtr języka) -->
-                <a href="{% url 'word_list' %}" class="btn btn-secondary">Reset</a> <!-- Clears active filters and shows all words (Czyści aktywne filtry i pokazuje wszystkie słówka) -->
-            {% endif %} <!-- Closes conditional Reset button (Zamyka warunkowy przycisk Resetuj) -->
-        </form> <!-- Closes filter form (Zamyka formularz filtrowania) -->
+            <select name="sort"> <!-- Dropdown to choose how flashcards are sorted (Lista rozwijana do wyboru sposobu sortowania fiszek) -->
+                <option value="newest" {% if selected_sort == 'newest' %}selected{% endif %}>Newest First</option> <!-- Default sort option ordering by newest created_at first (Domyślna opcja sortowania układająca od najnowszych po created_at) -->
+                <option value="oldest" {% if selected_sort == 'oldest' %}selected{% endif %}>Oldest First</option> <!-- Sort option ordering by oldest created_at first (Opcja sortowania układająca od najstarszych po created_at) -->
+                <option value="az" {% if selected_sort == 'az' %}selected{% endif %}>Alphabetical (A–Z)</option> <!-- Sort option ordering alphabetically by foreign word (Opcja sortowania układająca alfabetycznie po obcym słowie) -->
+            </select> <!-- Closes sort select (Zamyka listę rozwijaną sortowania) -->
+
+            <button type="submit" class="btn btn-primary">Apply</button> <!-- Submits the filter form (Wysyła formularz filtrowania) -->
+            
+            {% if search_query or selected_language or selected_status or selected_sort != 'newest' %} <!-- Shows Reset button when any filter or non-default sort is active (Pokazuje przycisk Reset, gdy aktywny jest dowolny filtr lub niestandardowe sortowanie) -->
+                <a href="{% url 'word_list' %}" class="btn btn-secondary">Reset</a> <!-- Clears all filters and resets sort to default (Czyści wszystkie filtry i resetuje sortowanie do domyślnego) -->
+            {% endif %} <!-- Closes Reset button condition (Zamyka warunek przycisku Reset) -->
+        </form> <!-- Closes filter form (Zamyka formularz filtrów) -->
 
         <ul class="word-list"> <!-- List container for flashcards (Kontener listy fiszek) -->
             {% for word in words %} <!-- Loops through words from database (Iteruje po słowach z bazy danych) -->
