@@ -90,12 +90,37 @@ def delete_word(view_request, word_pk):  # Defines a view function to delete a w
     context_dictionary = {'word': word_item}  # Packs word item into context for confirmation display (Pakuje element słówka do kontekstu w celu wyświetlenia potwierdzenia)
     return render(view_request, 'vocabulary/word_confirm_delete.html', context_dictionary)  # Renders the delete confirmation HTML template (Renderuje szablon HTML potwierdzenia usunięcia)
 
-def study_mode(view_request):  # Defines a new view function named study_mode for practicing flashcards (Definiuje nową funkcję widoku o nazwie study_mode do ćwiczenia fiszek)
-    words_list = list(Word.objects.all())  # Converts the database QuerySet into a Python list so random.choice() can pick from it (Konwertuje QuerySet z bazy danych na zwykłą listę Pythona, aby random.choice() mogło z niej losować)
-    random_word = random.choice(words_list) if words_list else None  # Picks one random word if the list is not empty, otherwise sets None (Losuje jedno słowo, jeśli lista nie jest pusta, w przeciwnym razie ustawia None)
-    context_dictionary = {'word': random_word}  # Packs the selected random word into the context dictionary (Pakuje wylosowane słowo do słownika kontekstu)
-    return render(view_request, 'vocabulary/study_mode.html', context_dictionary)  # Renders the study_mode HTML template and returns the response (Renderuje szablon HTML study_mode i zwraca odpowiedź)
+def study_mode(view_request):  # Defines the study_mode view function with filtering options (Definiuje funkcję widoku study_mode z opcjami filtrowania)
+    selected_language = view_request.GET.get('language', '').strip()  # Gets optional language filter from GET query string (Pobiera opcjonalny filtr języka z parametrów zapytania GET)
+    only_unlearned = view_request.GET.get('only_unlearned') == 'on'  # Converts 'on' checkbox value into a boolean True/False (Zamienia wartość 'on' z pola wyboru na wartość logiczną True/False)
 
+    study_queryset = Word.objects.all()  # Starts with all Word records in the database (Zaczyna od wszystkich rekordów Word w bazie danych)
+
+    if selected_language:  # Filters by language if a specific language was chosen (Filtruje po języku, jeśli wybrano konkretny język)
+        study_queryset = study_queryset.filter(language__iexact=selected_language)  # Keeps only words matching the selected language ignoring case (Zostawia tylko słówka pasujące do wybranego języka bez względu na wielkość liter)
+
+    if only_unlearned:  # Filters for not-yet-learned words if checkbox is checked (Filtruje słówka jeszcze nienauczone, jeśli pole wyboru jest zaznaczone)
+        study_queryset = study_queryset.filter(is_learned=False)  # Keeps only flashcards where is_learned is False (Zostawia tylko fiszki, gdzie is_learned ma wartość False)
+
+    words_list = list(study_queryset)  # Converts filtered QuerySet to a Python list for random selection (Konwertuje przefiltrowany QuerySet na listę Pythona do losowania)
+    random_word = random.choice(words_list) if words_list else None  # Picks one random word from matching cards, or None if pool is empty (Losuje jedno słowo z pasujących kart lub ustawia None, gdy pula jest pusta)
+
+    available_languages = (  # Prepares sorted unique languages from all words in the database (Przygotowuje posortowane unikalne języki ze wszystkich słówek w bazie danych)
+        Word.objects.order_by('language')  # Sorts alphabetically by language (Sortuje alfabetycznie po języku)
+        .values_list('language', flat=True)  # Extracts language names as a flat list (Wyciąga nazwy języków jako płaską listę)
+        .distinct()  # Removes duplicate language names (Usuwa powtarzające się nazwy języków)
+    )  # Closes language query (Zamyka zapytanie o języki)
+
+    context_dictionary = {  # Packs data for rendering study_mode.html (Pakuje dane do wyrenderowania study_mode.html)
+        'word': random_word,  # Randomly chosen flashcard to practice (Losowo wybrana fiszka do ćwiczenia)
+        'languages': available_languages,  # Unique languages for the filter dropdown (Unikalne języki do listy rozwijanej filtra)
+        'selected_language': selected_language,  # Keeps selected language active across reloads (Utrzymuje wybrany język aktywny przy przeładowaniach)
+        'only_unlearned': only_unlearned,  # Keeps 'Not Learned only' checkbox state across reloads (Utrzymuje stan pola wyboru 'Tylko nienauczone' przy przeładowaniach)
+        'pool_count': len(words_list),  # Total number of flashcards available in the current study pool (Łączna liczba fiszek dostępnych w bieżącej puli nauki)
+    }  # Closes context dictionary (Zamyka słownik kontekstu)
+
+    return render(view_request, 'vocabulary/study_mode.html', context_dictionary)  # Renders study_mode.html with context (Renderuje study_mode.html z kontekstem)
+    
 def toggle_learned(view_request, word_pk):  # Defines view function to flip the is_learned status of a single word (Definiuje funkcję widoku do przełączania statusu is_learned pojedynczego słówka)
     word_item = get_object_or_404(Word, pk=word_pk)  # Fetches the word by primary key or returns a 404 page if not found (Pobiera słowo po kluczu głównym lub zwraca stronę 404, jeśli nie znaleziono)
     if view_request.method == 'POST':  # Ensures status changes are sent via POST request for safety (Zapewnia, że zmiany statusu są wysyłane przez żądanie POST dla bezpieczeństwa)
