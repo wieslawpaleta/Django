@@ -10,6 +10,30 @@
     <div class="container"> <!-- Centered main container (Wyśrodkowany główny kontener) -->
         <h1>Flashcard Study Mode</h1> <!-- Page heading (Nagłówek strony) -->
 
+        <form method="get" class="filter-form" style="margin-bottom: 18px;"> <!-- GET form to filter which flashcards appear in Study Mode (Formularz GET do filtrowania fiszek pojawiających się w Trybie Nauki) -->
+            <select name="language"> <!-- Dropdown to filter study flashcards by language (Lista rozwijana do filtrowania fiszek w nauce po języku) -->
+                <option value="">All Languages</option> <!-- Default option including all languages (Domyślna opcja obejmująca wszystkie języki) -->
+                {% for lang in languages %} <!-- Loops through available languages (Iteruje po dostępnych językach) -->
+                    <option value="{{ lang }}" {% if lang == selected_language %}selected{% endif %}>{{ lang }}</option> <!-- Marks language option selected if active (Zaznacza opcję języka jako wybraną, jeśli jest aktywna) -->
+                {% endfor %} <!-- Closes language loop (Zamyka pętlę języków) -->
+            </select> <!-- Closes language select (Zamyka listę rozwijaną języków) -->
+
+            <label style="display: inline-flex; align-items: center; gap: 6px; margin-bottom: 0; font-weight: normal; cursor: pointer;"> <!-- Label wrapping the 'Not Learned only' checkbox (Etykieta obejmująca pole wyboru 'Tylko nienauczone') -->
+                <input type="checkbox" name="only_unlearned" style="width: auto;" {% if only_unlearned %}checked{% endif %}> <!-- Checkbox to include only words where is_learned is False (Pole wyboru uwzględniające tylko słówka, gdzie is_learned to False) -->
+                <span>Not Learned only</span> <!-- Visible checkbox text label (Widoczna etykieta tekstowa pola wyboru) -->
+            </label> <!-- Closes checkbox label (Zamyka etykietę pola wyboru) -->
+
+            <button type="submit" class="btn btn-primary">Apply</button> <!-- Applies study filters via GET request (Stosuje filtry nauki poprzez żądanie GET) -->
+
+            {% if selected_language or only_unlearned %} <!-- Shows Reset button when a study filter is active (Pokazuje przycisk Reset, gdy aktywny jest filtr nauki) -->
+                <a href="{% url 'study_mode' %}" class="btn btn-secondary">Reset</a> <!-- Resets study filters back to all flashcards (Resetuje filtry nauki z powrotem do wszystkich fiszek) -->
+            {% endif %} <!-- Closes Reset condition (Zamyka warunek Reset) -->
+        </form> <!-- Closes study filter form (Zamyka formularz filtrów nauki) -->
+
+        <p style="margin-bottom: 14px; color: #475569; font-size: 14px;"> <!-- Subtitle showing how many flashcards match the current study filter (Podtytuł pokazujący, ile fiszek pasuje do bieżącego filtra nauki) -->
+            Matching flashcards in pool: <strong>{{ pool_count }}</strong> <!-- Displays count of words matching current filters (Wyświetla liczbę słówek pasujących do bieżących filtrów) -->
+        </p> <!-- Closes pool count paragraph (Zamyka akapit liczby w puli) -->
+
         {% if word %} <!-- Checks if a random word was found in the database (Sprawdza, czy znaleziono losowe słowo w bazie danych) -->
             <div class="word-card" style="flex-direction: column; align-items: flex-start; gap: 12px;"> <!-- Displays the flashcard box vertically (Wyświetla pudełko fiszki w układzie pionowym) -->
                 <span class="language-badge" style="margin-left: 0;">{{ word.language }}</span> <!-- Shows the language badge for the current card (Pokazuje znacznik języka dla bieżącej karty) -->
