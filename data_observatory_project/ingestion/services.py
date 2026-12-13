@@ -39,7 +39,7 @@ def validate_and_clean_row(raw_data: dict[str, Any]) -> dict[str, Any]: # Define
         raise ValueError(f"Invalid ISO timestamp: {raw_timestamp}") from exc # Raise clear validation error for bad timestamp (أَثِرْ خَطَأَ تَحَقُّقٍ وَاضِحًا لِلطَّابِعِ الزَّمَنِيِّ غَيْرِ الصَّالِحِ)
 
     if timezone.is_naive(parsed_dt): # Check if parsed datetime lacks timezone info (تَحَقَّقْ مَا إِذَا كَانَ التَّارِيخُ المُحَلَّلُ يَفْتَقِرُ إِلَى مَعْلُومَاتِ المِنْطَقَةِ الزَّمَنِيَّةِ)
-        parsed_dt = timezone.make_aware(parsed_dt, timezone.utc) # Attach UTC timezone so Django stores aware datetime safely (أَرْفِقِ المِنْطَقَةَ الزَّمَنِيَّةَ UTC لِيَحْفَظَ دِجَانْغُو التَّارِيخَ بِأَمَانٍ)
+        parsed_dt = timezone.make_aware(parsed_dt, timezone.UTC) # Attach UTC timezone so Django stores aware datetime safely (أَرْفِقِ المِنْطَقَةَ الزَّمَنِيَّةَ UTC لِيَحْفَظَ دِجَانْغُو التَّارِيخَ بِأَمَانٍ)
 
     return { # Return dictionary of clean, typed fields ready for CleanedRecord (أَرْجِعْ قَامُوسَ الحُقُولِ المُنَظَّفَةِ الجَاهِزَةِ لِـ CleanedRecord)
         "entity_id": entity_id, # Clean entity identifier string (مُعَرِّفُ الكِيَانِ النَّصِّيُّ المُنَظَّفُ)

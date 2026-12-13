@@ -1,0 +1,6 @@
+entity_id,metric_value,category,recorded_at
+sensor_01,42.5,Temperature,2026-12-09T10:00:00
+sensor_02,88.0, HUMIDITY ,2026-12-09T10:05:00
+sensor_03,-15.2,Temperature,2026-12-09T10:10:00
+sensor_04,19.8,Pressure,not-a-timestamp
+sensor_05,61.4,Pressure,2026-12-09T10:20:00
