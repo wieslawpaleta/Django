@@ -106,3 +106,16 @@ def run_ingestion_pipeline(file_path: Path) -> IngestionBatch: # Define main pip
         raise # Re-raise exception so caller sees full error traceback (أَعِدْ إِثَارَةَ الِاسْتِثْنَاءِ لِيَرَى المُسْتَدْعِي تَتَبُّعَ الخَطَأِ الكَامِلَ)
 
     return batch # Return completed IngestionBatch summary object (أَرْجِعْ كَائِنَ مُلَخَّصِ IngestionBatch المُكْتَمِلِ)
+
+def get_category_analytics() -> dict[str, Any]:
+    overall = CleanedRecord.objects.aggregate(
+        total_records=Count("id"),
+        avg_metric=Avg("metric_value"),
+        min_metric=Min("metric_value"),
+        max_metric=Max("metric_value"),
+        sum_metric=Sum("metric_value"),
+    )
+
+    by_category = list(
+        CleanedRecord.objects.values("category")
+    )
