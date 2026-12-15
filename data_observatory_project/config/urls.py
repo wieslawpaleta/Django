@@ -15,9 +15,10 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 
-from django.contrib import admin
-from django.urls import path
+from django.contrib import admin # Import Django admin site object (اسْتَوْرِدْ كَائِنَ مَوْقِعِ إِدَارَةِ دِجَانْغُو)
+from django.urls import include, path # Import include to attach app URL files and path for routes (اسْتَوْرِدْ include لِإِلْحَاقِ مَلَفَّاتِ عَنَاوِينِ التَّطْبِيقَاتِ وَpath لِلْمَسَارَاتِ)
 
-urlpatterns = [
-    path("admin/", admin.site.urls),
-]
+urlpatterns = [ # Root URL configuration list for the project (قَائِمَةُ تَكْوِينِ العَنَاوِينِ الجِذْرِيَّةِ لِلْمَشْرُوعِ)
+    path("admin/", admin.site.urls), # Keep built-in Django admin URLs under /admin/ (أَبْقِ عَنَاوِينَ إِدَارَةِ دِجَانْغُو المُدْمَجَةَ تَحْتَ /admin/)
+    path("", include("ingestion.urls")), # Include all routes defined in ingestion/urls.py (أَدْرِجْ جَمِيعَ المَسَارَاتِ المُعَرَّفَةِ فِي ingestion/urls.py)
+] # Close root urlpatterns list (أَغْلِقْ قَائِمَةَ urlpatterns الجِذْرِيَّةَ)

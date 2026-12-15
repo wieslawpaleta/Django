@@ -6,6 +6,7 @@ from typing import Any # Import Any type hint for flexible raw dictionaries (ا�
 
 from django.db import transaction # Import transaction to ensure database writes stay consistent (اسْتَوْرِدْ transaction لِضَمَانِ تَنَاسُقِ عَمَلِيَّاتِ الكِتَابَةِ فِي قَاعِدَةِ البَيَانَاتِ)
 from django.utils import timezone # Import Django timezone utilities for aware timestamps (اسْتَوْرِدْ أَدَوَاتِ المِنْطَقَةِ الزَّمَنِيَّةِ فِي دِجَانْغُو لِلطَّوَابِعِ الزَّمَنِيَّةِ الدَّقِيقَةِ)
+from django.db.models import Avg, Count, Max, Min, Sum # Import SQL aggregation functions for summary statistics (اسْتَوْرِدْ دَوَالَ التَّجْمِيعِ فِي SQL لِحِسَابِ الإِحْصَاءَاتِ المُلَخَّصَةِ)
 
 from ingestion.models import CleanedRecord, IngestionBatch, RawRecord # Import our three database models (اسْتَوْرِدْ نَمَاذِجَ قَاعِدَةِ البَيَانَاتِ الثَّلَاثَةَ الخَاصَّةَ بِنَا)
 
@@ -107,15 +108,28 @@ def run_ingestion_pipeline(file_path: Path) -> IngestionBatch: # Define main pip
 
     return batch # Return completed IngestionBatch summary object (أَرْجِعْ كَائِنَ مُلَخَّصِ IngestionBatch المُكْتَمِلِ)
 
-def get_category_analytics() -> dict[str, Any]:
-    overall = CleanedRecord.objects.aggregate(
-        total_records=Count("id"),
-        avg_metric=Avg("metric_value"),
-        min_metric=Min("metric_value"),
-        max_metric=Max("metric_value"),
-        sum_metric=Sum("metric_value"),
-    )
+def get_category_analytics() -> dict[str, Any]: # Define function returning overall stats and per-category aggregations (عَرِّفْ دَالَّةً تُرْجِعُ الإِحْصَاءَاتِ العَامَّةَ وَالتَّجْمِيعَاتِ لِكُلِّ فِئَةٍ)
+    overall = CleanedRecord.objects.aggregate( # Run single aggregate query across all cleaned records (نَفِّذِ اسْتِعْلَامَ تَجْمِيعٍ وَاحِدًا عَلَى جَمِيعِ السِّجِلَّاتِ المُنَظَّفَةِ)
+        total_records=Count("id"), # Count total cleaned records in table (احْسُبْ إِجْمَالِيَّ السِّجِلَّاتِ المُنَظَّفَةِ فِي الجَدْوَلِ)
+        avg_metric=Avg("metric_value"), # Compute overall average of metric_value (احْسُبِ المُتَوَسِّطَ العَامَّ لِقِيمَةِ metric_value)
+        min_metric=Min("metric_value"), # Find smallest metric_value across all records (أَوْجِدْ أَصْغَرَ قِيمَةٍ لِـ metric_value عَبْرَ جَمِيعِ السِّجِلَّاتِ)
+        max_metric=Max("metric_value"), # Find largest metric_value across all records (أَوْجِدْ أَكْبَرَ قِيمَةٍ لِـ metric_value عَبْرَ جَمِيعِ السِّجِلَّاتِ)
+        sum_metric=Sum("metric_value"), # Compute total sum of metric_value across all records (احْسُبِ المَجْمُوعَ الكُلِّيَّ لِـ metric_value عَبْرَ جَمِيعِ السِّجِلَّاتِ)
+    ) # Close overall aggregate call (أَغْلِقِ اسْتِدْعَاءَ التَّجْمِيعِ العَامِّ)
 
-    by_category = list(
-        CleanedRecord.objects.values("category")
-    )
+    by_category = list( # Convert queryset of grouped dictionaries into a plain Python list (حَوِّلْ مَجْمُوعَةَ الِاسْتِعْلَامِ لِلْقَوَامِيسِ المُجَمَّعَةِ إِلَى قَائِمَةِ بَايْثُونَ عَادِيَّةٍ)
+        CleanedRecord.objects.values("category") # Group cleaned records by normalized category name (جَمِّعِ السِّجِلَّاتِ المُنَظَّفَةَ حَسَبَ اسْمِ الفِئَةِ المُوَحَّدِ)
+        .annotate( # Compute per-category aggregate metrics in SQL (احْسُبْ مَقَايِيسَ التَّجْمِيعِ لِكُلِّ فِئَةٍ فِي SQL)
+            record_count=Count("id"), # Count records belonging to this category (احْسُبْ عَدَدَ السِّجِلَّاتِ التَّابِعَةِ لِهَذِهِ الفِئَةِ)
+            avg_metric=Avg("metric_value"), # Compute average metric_value for this category (احْسُبْ مُتَوَسِّطَ metric_value لِهَذِهِ الفِئَةِ)
+            min_metric=Min("metric_value"), # Find minimum metric_value for this category (أَوْجِدِ الحَدَّ الأَدْنَى لِـ metric_value لِهَذِهِ الفِئَةِ)
+            max_metric=Max("metric_value"), # Find maximum metric_value for this category (أَوْجِدِ الحَدَّ الأَعْلَى لِـ metric_value لِهَذِهِ الفِئَةِ)
+            sum_metric=Sum("metric_value"), # Compute sum of metric_value for this category (احْسُبْ مَجْمُوعَ metric_value لِهَذِهِ الفِئَةِ)
+        ) # Close annotate call (أَغْلِقِ اسْتِدْعَاءَ annotate)
+        .order_by("category") # Sort categories alphabetically by name (رَتِّبِ الفِئَاتِ أَبْجَدِيًّا حَسَبَ الِاسْمِ)
+    ) # Close by_category list call (أَغْلِقِ اسْتِدْعَاءَ قَائِمَةِ by_category)
+
+    return { # Return dictionary structured cleanly for JSON serialization (أَرْجِعْ قَامُوسًا مُنَظَّمًا بِشَكْلٍ نَظِيفٍ لِلتَّسْلُسُلِ بِصِيغَةِ JSON)
+        "overall": overall, # Include global dataset statistics (ضَمِّنِ الإِحْصَاءَاتِ العَامَّةَ لِمَجْمُوعَةِ البَيَانَاتِ)
+        "by_category": by_category, # Include list of per-category aggregations (ضَمِّنْ قَائِمَةَ التَّجْمِيعَاتِ لِكُلِّ فِئَةٍ)
+    } # Close returned analytics dictionary (أَغْلِقْ قَامُوسَ التَّحْلِيلَاتِ المُعَادَ)
