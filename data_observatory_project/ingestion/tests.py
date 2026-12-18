@@ -1,15 +1,71 @@
-import json
-from pathlib import Path
-from tempfile import TemporaryDirectory
+import json # Import json module to write temporary JSON test files (اسْتَوْرِدْ وَحْدَةَ json لِكِتَابَةِ مَلَفَّاتِ اخْتِبَارِ JSON مُؤَقَّتَةٍ)
+from pathlib import Path # Import Path for temporary test directory paths (اسْتَوْرِدْ Path لِمَسَارَاتِ مُجَلَّدِ الِاخْتِبَارِ المُؤَقَّتِ)
+from tempfile import TemporaryDirectory # Import TemporaryDirectory to auto-clean temp test files (اسْتَوْرِدْ TemporaryDirectory لِحَذْفِ مَلَفَّاتِ الِاخْتِبَارِ المُؤَقَّتَةِ تِلْقَائِيًّا)
 
-from django.test import TestCase
-from django.urls import reverse
+from django.test import TestCase # Import Django TestCase class with isolated test database (اسْتَوْرِدْ فِئَةَ TestCase فِي دِجَانْغُو مَعَ قَاعِدَةِ بَيَانَاتِ اخْتِبَارٍ مَعْزُولَةٍ)
+from django.urls import reverse # Import reverse to resolve URL names cleanly in tests (اسْتَوْرِدْ reverse لِتَحْلِيلِ أَسْمَاءِ العَنَاوِينِ بِشَكْلٍ نَظِيفٍ فِي الِاخْتِبَارَاتِ)
 
-from ingestion.models import CleanedRecord, IngestionBatch, RawRecord
-from ingestion.services import run_ingestion_pipeline, validate_and_clean_row
+from ingestion.models import CleanedRecord, IngestionBatch, RawRecord # Import our three database models (اسْتَوْرِدْ نَمَاذِجَ قَاعِدَةِ البَيَانَاتِ الثَّلَاثَةَ الخَاصَّةَ بِنَا)
+from ingestion.services import run_ingestion_pipeline, validate_and_clean_row # Import validator and ingestion pipeline functions (اسْتَوْرِدْ دَالَّتَيِ التَّحَقُّقِ وَخَطِّ الإِدْخَالِ)
 
-class ValidationTests(TestCase):
-    def test_valid_row_is_cleaned_and_normalized(self) -> None:
-        
 
-# Create your tests here.
+class ValidationTests(TestCase): # Define test suite for single-row validation and cleaning (عَرِّفْ مَجْمُوعَةَ اخْتِبَارَاتٍ لِلتَّحَقُّقِ مِنْ صَفٍّ وَاحِدٍ وَتَنْظِيفِهِ)
+    def test_valid_row_is_cleaned_and_normalized(self) -> None: # Test that a valid row trims spaces and normalizes category (اخْتَبِرْ أَنَّ الصَّفَّ الصَّالِحَ يُزِيلُ المَسَافَاتِ وَيُوَحِّدُ الفِئَةَ)
+        cleaned = validate_and_clean_row({ # Call validator on sample dictionary with extra spaces and uppercase category (اسْتَدْعِ المُتَحَقِّقَ عَلَى قَامُوسٍ تَجْرِيبِيٍّ بِهِ مَسَافَاتٌ زَائِدَةٌ وَفِئَةٌ بِأَحْرُفٍ كَبِيرَةٍ)
+            "entity_id": "  sensor_10  ", # Entity ID with surrounding spaces (مُعَرِّفُ كِيَانٍ بِهِ مَسَافَاتٌ مُحِيطَةٌ)
+            "metric_value": "25.5", # Numeric string value (قِيمَةٌ نَصِّيَّةٌ رَقْمِيَّةٌ)
+            "category": "  Humidity ", # Category with spaces and mixed case (فِئَةٌ بِهَا مَسَافَاتٌ وَأَحْرُفٌ مُخْتَلِطَةٌ)
+            "recorded_at": "2026-12-17T12:00:00", # Valid ISO timestamp string (نَصُّ طَابِعٍ زَمَنِيٍّ ISO صَالِحٍ)
+        }) # Close validate_and_clean_row call (أَغْلِقِ اسْتِدْعَاءَ validate_and_clean_row)
+        self.assertEqual(cleaned["entity_id"], "sensor_10") # Check trimmed entity_id (تَحَقَّقْ مِنْ entity_id بَعْدَ إِزَالَةِ المَسَافَاتِ)
+        self.assertEqual(cleaned["metric_value"], 25.5) # Check float conversion (تَحَقَّقْ مِنَ التَّحْوِيلِ إِلَى رَقْمٍ عَشْرِيٍّ)
+        self.assertEqual(cleaned["category"], "humidity") # Check lowercase normalized category (تَحَقَّقْ مِنَ الفِئَةِ المُوَحَّدَةِ بِأَحْرُفٍ صَغِيرَةٍ)
+        self.assertIsNotNone(cleaned["recorded_at"].tzinfo) # Check timestamp now has timezone info (تَحَقَّقْ أَنَّ الطَّابِعَ الزَّمَنِيَّ أَصْبَحَ يَحْمِلُ مَعْلُومَاتِ المِنْطَقَةِ الزَّمَنِيَّةِ)
+
+    def test_negative_metric_value_raises_value_error(self) -> None: # Test that negative metric values are rejected (اخْتَبِرْ أَنَّ القِيَمَ الرَّقْمِيَّةَ السَّالِبَةَ تُرْفَضُ)
+        with self.assertRaises(ValueError): # Expect ValueError when metric_value is negative (تَوَقَّعْ حُدُوثَ ValueError عِنْدَمَا تَكُونُ metric_value سَالِبَةً)
+            validate_and_clean_row({ # Pass row with negative metric_value (مَرِّرْ صَفًّا بِهِ قِيمَةُ metric_value سَالِبَةٌ)
+                "entity_id": "sensor_10", # Valid entity ID (مُعَرِّفُ كِيَانٍ صَالِحٌ)
+                "metric_value": -3.14, # Negative measurement (قِيَاسٌ سَالِبٌ)
+                "category": "temperature", # Valid category (فِئَةٌ صَالِحَةٌ)
+                "recorded_at": "2026-12-17T12:00:00", # Valid timestamp (طَابِعٌ زَمَنِيٌّ صَالِحٌ)
+            }) # Close validate_and_clean_row call (أَغْلِقِ اسْتِدْعَاءَ validate_and_clean_row)
+
+
+class IngestionPipelineTests(TestCase): # Define test suite for CSV and JSON batch ingestion (عَرِّفْ مَجْمُوعَةَ اخْتِبَارَاتٍ لِإِدْخَالِ دُفَعِ CSV وَJSON)
+    def test_csv_ingestion_separates_valid_and_invalid_rows(self) -> None: # Test CSV ingestion saves raw rows and cleans valid ones (اخْتَبِرْ أَنَّ إِدْخَالَ CSV يَحْفَظُ الصُّفُوفَ الخَامَ وَيُنَظِّفُ الصَّالِحَةَ)
+        with TemporaryDirectory() as tmp_dir: # Create temporary folder that deletes automatically after block (أَنْشِئْ مُجَلَّدًا مُؤَقَّتًا يُحْذَفُ تِلْقَائِيًّا بَعْدَ انْتِهَاءِ الكُتْلَةِ)
+            csv_path = Path(tmp_dir) / "test_data.csv" # Build path to temporary CSV file (ابْنِ مَسَارًا إِلَى مَلَفِّ CSV المُؤَقَّتِ)
+            csv_path.write_text( # Write CSV content with 1 valid row and 1 invalid row (اكْتُبْ مُحْتَوَى CSV يَحْتَوِي عَلَى صَفٍّ صَالِحٍ وَاحِدٍ وَصَفٍّ غَيْرِ صَالِحٍ وَاحِدٍ)
+                "entity_id,metric_value,category,recorded_at\n" # CSV header row (صَفُّ عَنَاوِينِ أَعْمِدَةِ CSV)
+                "s1,10.0,temperature,2026-12-17T10:00:00\n" # Valid row (صَفٌّ صَالِحٌ)
+                "s2,bad_number,temperature,2026-12-17T10:05:00\n", # Invalid row with non-numeric metric (صَفٌّ غَيْرُ صَالِحٍ بِهِ قِيَاسٌ غَيْرُ رَقْمِيٍّ)
+                encoding="utf-8", # Use UTF-8 encoding when writing file (اسْتَخْدِمْ تَرْمِيزَ UTF-8 عِنْدَ كِتَابَةِ المَلَفِّ)
+            ) # Close write_text call (أَغْلِقِ اسْتِدْعَاءَ write_text)
+
+            batch = run_ingestion_pipeline(csv_path) # Execute ingestion pipeline on temporary CSV file (نَفِّذْ خَطَّ الإِدْخَالِ عَلَى مَلَفِّ CSV المُؤَقَّتِ)
+
+        self.assertEqual(batch.status, IngestionBatch.Status.COMPLETED) # Verify batch completed successfully (تَحَقَّقْ أَنَّ الدُّفْعَةَ اكْتَمَلَتْ بِنَجَاحٍ)
+        self.assertEqual(batch.total_rows, 2) # Verify total rows count is 2 (تَحَقَّقْ أَنَّ إِجْمَالِيَّ الصُّفُوفِ يُسَاوِي 2)
+        self.assertEqual(batch.valid_rows, 1) # Verify valid rows count is 1 (تَحَقَّقْ أَنَّ عَدَدَ الصُّفُوفِ الصَّالِحَةِ يُسَاوِي 1)
+        self.assertEqual(batch.invalid_rows, 1) # Verify invalid rows count is 1 (تَحَقَّقْ أَنَّ عَدَدَ الصُّفُوفِ غَيْرِ الصَّالِحَةِ يُسَاوِي 1)
+        self.assertEqual(RawRecord.objects.filter(batch=batch).count(), 2) # Verify both raw rows were preserved (تَحَقَّقْ أَنَّ كِلَا الصَّفَّيْنِ الخَامِ قَدْ حُفِظَ)
+        self.assertEqual(CleanedRecord.objects.filter(batch=batch).count(), 1) # Verify only 1 cleaned record was created (تَحَقَّقْ أَنَّ سِجِلًّا مُنَظَّفًا وَاحِدًا فَقَطْ قَدْ أُنْشِئَ)
+
+    def test_json_ingestion_creates_cleaned_records(self) -> None: # Test JSON list ingestion works end-to-end (اخْتَبِرْ أَنَّ إِدْخَالَ قَائِمَةِ JSON يَعْمَلُ مِنَ البِدَايَةِ إِلَى النِّهَايَةِ)
+        with TemporaryDirectory() as tmp_dir: # Create temporary directory for JSON file (أَنْشِئْ مُجَلَّدًا مُؤَقَّتًا لِمَلَفِّ JSON)
+            json_path = Path(tmp_dir) / "test_data.json" # Build path to temporary JSON file (ابْنِ مَسَارًا إِلَى مَلَفِّ JSON المُؤَقَّتِ)
+            payload = [ # List of sample JSON records (قَائِمَةُ سِجِلَّاتِ JSON تَجْرِيبِيَّةٍ)
+                { # First valid JSON object (كِائِنُ JSON صَالِحٌ أَوَّلُ)
+                    "entity_id": "s1", # Entity identifier (مُعَرِّفُ الكِيَانِ)
+                    "metric_value": 50.0, # Numeric metric (قِيَاسٌ رَقْمِيٌّ)
+                    "category": "pressure", # Category label (تَسْمِيَةُ الفِئَةِ)
+                    "recorded_at": "2026-12-17T11:00:00", # Timestamp string (نَصُّ الطَّابِعِ الزَّمَنِيِّ)
+                } # Close first JSON object (أَغْلِقِ الكِائِنَ الأَوَّلَ)
+            ] # Close payload list (أَغْلِقْ قَائِمَةَ payload)
+            json_path.write_text(json.dumps(payload), encoding="utf-8") # Serialize list as JSON text to disk (حَوِّلِ القَائِمَةَ إِلَى نَصِّ JSON وَاحْفَظْهُ عَلَى القُرْصِ)
+
+            batch = run_ingestion_pipeline(json_path) # Run pipeline on JSON file (شَغِّلْ خَطَّ الإِدْخَالِ عَلَى مَلَفِّ JSON)
+
+        self.assertEqual(batch.valid_rows, 1) # Verify 1 valid row was ingested (تَحَقَّقْ مِنْ إِدْخَالِ صَفٍّ صَالِحٍ وَاحِدٍ)
+        self.assertEqual(CleanedRecord.objects.filter(batch=batch, category="pressure").count(), 1) # Verify pressure record exists (تَحَقَّقْ مِنْ وُجُودِ سِجِلِّ pressure)
