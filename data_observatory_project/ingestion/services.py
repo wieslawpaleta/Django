@@ -3,6 +3,8 @@ import json # Import built-in JSON parser module (اسْتَوْرِدْ وَح�
 from datetime import datetime # Import datetime to parse and validate timestamps (اسْتَوْرِدْ datetime لِتَحْلِيلِ الطَّوَابِعِ الزَّمَنِيَّةِ وَالتَّحَقُّقِ مِنْهَا)
 from pathlib import Path # Import Path to handle file paths and extensions cleanly (اسْتَوْرِدْ Path لِلتَّعَامُلِ مَعَ مَسَارَاتِ المَلَفَّاتِ وَامْتِدَادَاتِهَا بِشَكْلٍ نَظِيفٍ)
 from typing import Any # Import Any type hint for flexible raw dictionaries (اسْتَوْرِدْ تَلْمِيحَ النَّوْعِ Any لِلْقَوَامِيسِ الخَامِ المَرِنَةِ)
+from collections import defaultdict # Import defaultdict to group records by category cleanly (اسْتَوْرِدْ defaultdict لِتَجْمِيعِ السِّجِلَّاتِ حَسَبَ الفِئَةِ بِشَكْلٍ نَظِيفٍ)
+from statistics import pstdev # Import population standard deviation helper (اسْتَوْرِدْ دَالَّةَ حِسَابِ الِانْحِرَافِ المِعْيَارِيِّ لِلْمُجْتَمَعِ)
 
 from django.db import transaction # Import transaction to ensure database writes stay consistent (اسْتَوْرِدْ transaction لِضَمَانِ تَنَاسُقِ عَمَلِيَّاتِ الكِتَابَةِ فِي قَاعِدَةِ البَيَانَاتِ)
 from django.utils import timezone # Import Django timezone utilities for aware timestamps (اسْتَوْرِدْ أَدَوَاتِ المِنْطَقَةِ الزَّمَنِيَّةِ فِي دِجَانْغُو لِلطَّوَابِعِ الزَّمَنِيَّةِ الدَّقِيقَةِ)
@@ -155,3 +157,24 @@ def get_category_analytics( # Define analytics function accepting optional query
         "overall": overall, # Include overall summary statistics (ضَمِّنِ الإِحْصَاءَاتِ المُلَخَّصَةَ العَامَّةَ)
         "by_category": by_category, # Include per-category breakdown (ضَمِّنِ التَّفْصِيلَ لِكُلِّ فِئَةٍ)
     } # Close returned dictionary (أَغْلِقِ القَامُوسَ المُعَادَ)
+
+def detect_zscore_anomalies(
+    threshold: float = 2.0,
+    batch_id: int | None = None,
+) -> dict[str, Any]:
+    queryset = CleanedRecord.objects.select_related("batch").order_by("category", "recorded_at")
+    if batch_id is not None:
+        queryset = queryset.filter(batch_id=batch_id)
+
+    grouped: dict[str, list[CleanedRecord]] = defaultdict(list)
+    for record in queryset:
+        grouped[record.category].append(record)
+
+    feature_summary: list[dict[str, Any]] = []
+    anomalies: list[dict[str, Any]] = []
+
+    for category, records in sorted(grouped.items()):
+        values = [rec.metric_value for rec in records]
+        count = len(values)
+        mean_val = sum(values) / count
+        std_val = pstdev(values) if count > 1 else 0.0
