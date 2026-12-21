@@ -158,23 +158,58 @@ def get_category_analytics( # Define analytics function accepting optional query
         "by_category": by_category, # Include per-category breakdown (ضَمِّنِ التَّفْصِيلَ لِكُلِّ فِئَةٍ)
     } # Close returned dictionary (أَغْلِقِ القَامُوسَ المُعَادَ)
 
-def detect_zscore_anomalies(
-    threshold: float = 2.0,
-    batch_id: int | None = None,
-) -> dict[str, Any]:
-    queryset = CleanedRecord.objects.select_related("batch").order_by("category", "recorded_at")
-    if batch_id is not None:
-        queryset = queryset.filter(batch_id=batch_id)
+def detect_zscore_anomalies( # Define statistical anomaly-detection and feature-summary service (عَرِّفْ خِدْمَةَ اكْتِشَافِ الشُّذُوذِ الإِحْصَائِيِّ وَمُلَخَّصِ الخَصَائِصِ)
+    threshold: float = 2.0, # Minimum absolute z-score required to flag a record as an anomaly (أَدْنَى قِيمَةٍ مُطْلَقَةٍ لِمِعْيَارِ Z لِتَعْلِيمِ السِّجِلِّ كَشُذُوذٍ)
+    batch_id: int | None = None, # Optional batch ID to scope analysis to one ingestion run (مُعَرِّفُ دُفْعَةٍ اخْتِيَارِيٌّ لِحَصْرِ التَّحْلِيلِ فِي تَشْغِيلٍ وَاحِدٍ)
+) -> dict[str, Any]: # Return feature summaries, flagged anomalies, and metadata (أَرْجِعْ مُلَخَّصَ الخَصَائِصِ وَحَالَاتِ الشُّذُوذِ المُعَلَّمَةِ وَالبَيَانَاتِ الوَصْفِيَّةَ)
+    queryset = CleanedRecord.objects.select_related("batch").order_by("category", "recorded_at") # Load cleaned records with batch info in one join (حَمِّلِ السِّجِلَّاتِ المُنَظَّفَةَ مَعَ الدُّفْعَةِ فِي دَمْجٍ وَاحِدٍ)
+    if batch_id is not None: # Filter to a single ingestion batch when requested (صَفِّ إِلَى دُفْعَةِ إِدْخَالٍ وَاحِدَةٍ عِنْدَ الطَّلَبِ)
+        queryset = queryset.filter(batch_id=batch_id) # Restrict queryset to matching batch_id (اقْصُرْ مَجْمُوعَةَ الِاسْتِعْلَامِ عَلَى batch_id المُطَابِقِ)
 
-    grouped: dict[str, list[CleanedRecord]] = defaultdict(list)
-    for record in queryset:
-        grouped[record.category].append(record)
+    grouped: dict[str, list[CleanedRecord]] = defaultdict(list) # Create map from category name to list of records (أَنْشِئْ خَرِيطَةً مِنِ اسْمِ الفِئَةِ إِلَى قَائِمَةِ السِّجِلَّاتِ)
+    for record in queryset: # Partition records into per-category buckets (قَسِّمِ السِّجِلَّاتِ إِلَى حَاوِيَاتٍ لِكُلِّ فِئَةٍ)
+        grouped[record.category].append(record) # Append record to its category bucket (أَلْحِقِ السِّجِلَّ بِحَاوِيَةِ فِئَتِهِ)
 
-    feature_summary: list[dict[str, Any]] = []
-    anomalies: list[dict[str, Any]] = []
+    feature_summary: list[dict[str, Any]] = [] # Store per-category ML/statistical feature distributions (احْفَظْ تَوْزِيعَاتِ الخَصَائِصِ الإِحْصَائِيَّةِ لِكُلِّ فِئَةٍ)
+    anomalies: list[dict[str, Any]] = [] # Store records whose z-score crosses the threshold (احْفَظِ السِّجِلَّاتِ الَّتِي يَتَجَاوُزُ مِعْيَارُ Z لَهَا العَتَبَةَ)
 
-    for category, records in sorted(grouped.items()):
-        values = [rec.metric_value for rec in records]
-        count = len(values)
-        mean_val = sum(values) / count
-        std_val = pstdev(values) if count > 1 else 0.0
+    for category, records in sorted(grouped.items()): # Iterate categories deterministically in alphabetical order (مُرَّ عَلَى الفِئَاتِ بِتَرْتِيبٍ أَبْجَدِيٍّ ثَابِتٍ)
+        values = [rec.metric_value for rec in records] # Extract numeric feature vector for this category (اسْتَخْرِجْ مُتَّجَهَ الخَصَائِصِ الرَّقْمِيِّ لِهَذِهِ الفِئَةِ)
+        count = len(values) # Count observations in this category (احْسُبْ عَدَدَ الرَّصْدِيَّاتِ فِي هَذِهِ الفِئَةِ)
+        mean_val = sum(values) / count # Compute arithmetic mean of category values (احْسُبِ الوَسَطَ الحِسَابِيَّ لِقِيَمِ الفِئَةِ)
+        std_val = pstdev(values) if count > 1 else 0.0 # Compute population std dev, or 0.0 for single-row groups (احْسُبِ الِانْحِرَافَ المِعْيَارِيَّ، أَوْ 0.0 لِلْمَجْمُوعَاتِ ذَاتِ الصَّفِّ الوَاحِدِ)
+
+        feature_summary.append({ # Record feature summary row for this category (سَجِّلْ صَفَّ مُلَخَّصِ الخَصَائِصِ لِهَذِهِ الفِئَةِ)
+            "category": category, # Normalized category name (اسْمُ الفِئَةِ المُوَحَّدُ)
+            "count": count, # Number of cleaned records (عَدَدُ السِّجِلَّاتِ المُنَظَّفَةِ)
+            "mean": round(mean_val, 4), # Rounded mean feature value (قِيمَةُ الوَسَطِ المُقَرَّبَةُ)
+            "std_dev": round(std_val, 4), # Rounded standard deviation (الِانْحِرَافُ المِعْيَارِيُّ المُقَرَّبُ)
+            "min": min(values), # Minimum observed value (أَدْنَى قِيمَةٍ مَرْصُودَةٍ)
+            "max": max(values), # Maximum observed value (أَقْصَى قِيمَةٍ مَرْصُودَةٍ)
+        }) # Close feature_summary entry (أَغْلِقْ عُنْصُرَ feature_summary)
+
+        if std_val == 0.0: # Skip z-score flagging when all values are identical or count < 2 (تَجَاوَزْ تَعْلِيمَ Z-Score عِنْدَمَا تَتَسَاوَى القِيَمُ أَوْ يَقِلُّ العَدَدُ عَنْ 2)
+            continue # Move to next category safely (انْتَقِلْ إِلَى الفِئَةِ التَّالِيَةِ بِأَمَانٍ)
+
+        for rec in records: # Score every record in this category using its z-score (قَيِّمْ كُلَّ سِجِلٍّ فِي هَذِهِ الفِئَةِ بِاسْتِخْدَامِ مِعْيَارِ Z)
+            z_score = (rec.metric_value - mean_val) / std_val # Compute signed z-score distance from mean (احْسُبْ بُعْدَ مِعْيَارِ Z ذِي الإِشَارَةِ عَنِ الوَسَطِ)
+            if abs(z_score) >= threshold: # Flag record when magnitude reaches or exceeds threshold (عَلِّمِ السِّجِلَّ عِنْدَمَا يَبْلُغُ مِقْدَارُهُ العَتَبَةَ أَوْ يَتَجَاوَزُهَا)
+                anomalies.append({ # Append structured anomaly event for API/UI consumers (أَلْحِقْ حَدَثَ شُذُوذٍ مُنَظَّمًا لِمُسْتَهْلِكِي الوَاجِهَةِ)
+                    "record_id": rec.id, # Primary key of CleanedRecord (المِفْتَاحُ الأَسَاسِيُّ لِـ CleanedRecord)
+                    "batch_id": rec.batch_id, # Source ingestion batch ID (مُعَرِّفُ دُفْعَةِ الإِدْخَالِ المَصْدَرِيَّةِ)
+                    "entity_id": rec.entity_id, # Sensor or entity identifier (مُعَرِّفُ المُسْتَشْعَرِ أَوِ الكِيَانِ)
+                    "category": rec.category, # Normalized category name (اسْمُ الفِئَةِ المُوَحَّدُ)
+                    "metric_value": rec.metric_value, # Observed metric reading (القِرَاءَةُ الرَّقْمِيَّةُ المَرْصُودَةُ)
+                    "z_score": round(z_score, 4), # Rounded z-score value (قِيمَةُ مِعْيَارِ Z المُقَرَّبَةُ)
+                    "recorded_at": rec.recorded_at.isoformat(), # ISO-8601 observation timestamp (طَابِعٌ زَمَنِيٌّ بِصِيغَةِ ISO-8601)
+                }) # Close anomaly entry (أَغْلِقْ عُنْصُرَ anomalies)
+
+    anomalies.sort(key=lambda item: abs(item["z_score"]), reverse=True) # Rank most extreme anomalies first (رَتِّبْ حَالَاتِ الشُّذُوذِ الأَكْثَرَ تَطَرُّفًا أَوَّلًا)
+
+    return { # Return complete analytics & anomaly payload (أَرْجِعْ حُمُولَةَ التَّحْلِيلَاتِ وَالشُّذُوذِ الكَامِلَةَ)
+        "threshold": threshold, # Echo active z-score threshold (أَعِدْ ذِكْرَ عَتَبَةِ مِعْيَارِ Z النَّشِطَةِ)
+        "batch_id": batch_id, # Echo optional batch filter (أَعِدْ ذِكْرَ مُرَشِّحِ الدُّفْعَةِ الِاخْتِيَارِيِّ)
+        "anomaly_count": len(anomalies), # Total flagged anomalies (إِجْمَالِيُّ حَالَاتِ الشُّذُوذِ المُعَلَّمَةِ)
+        "feature_summary": feature_summary, # Per-category distribution stats (إِحْصَاءَاتُ التَّوْزِيعِ لِكُلِّ فِئَةٍ)
+        "anomalies": anomalies, # Ranked list of anomalous records (قَائِمَةٌ مُرَتَّبَةٌ بِالسِّجِلَّاتِ الشَّاذَّةِ)
+    } # Close returned dictionary (أَغْلِقِ القَامُوسَ المُعَادَ)

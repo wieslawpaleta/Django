@@ -2,7 +2,7 @@ from django.shortcuts import render
 from django.http import HttpRequest, JsonResponse # Import request type and JSON HTTP response class (اسْتَوْرِدْ نَوْعَ الطَّلَبِ وَفِئَةَ اسْتِجَابَةِ JSON لِـ HTTP)
 from django.views.decorators.http import require_GET # Import decorator that allows only HTTP GET requests (اسْتَوْرِدِ المُزَخْرِفَ الَّذِي يَسْمَحُ بِطَلَبَاتِ HTTP GET فَقَطْ)
 
-from ingestion.services import get_category_analytics # Import analytics aggregation helper function (اسْتَوْرِدْ دَالَّةَ التَّجْمِيعِ التَّحْلِيلِيِّ المُسَاعِدَةَ)
+from ingestion.services import detect_zscore_anomalies, get_category_analytics # Import analytics aggregation helper function (اسْتَوْرِدْ دَالَّةَ التَّجْمِيعِ التَّحْلِيلِيِّ المُسَاعِدَةَ)
 
 
 @require_GET # Allow only HTTP GET requests to this endpoint (اسْمَحْ بِطَلَبَاتِ HTTP GET فَقَطْ لِهَذِهِ النُّقْطَةِ)
@@ -27,3 +27,25 @@ def analytics_summary_api(request: HttpRequest) -> JsonResponse: # Define analyt
         batch_id=batch_id, # Pass optional integer batch_id filter (مَرِّرْ مُرَشِّحَ batch_id الرَّقْمِيَّ الِاخْتِيَارِيَّ)
     ) # Close get_category_analytics call (أَغْلِقِ اسْتِدْعَاءَ get_category_analytics)
     return JsonResponse(data) # Return filtered summary JSON with HTTP 200 (أَرْجِعْ مُلَخَّصَ JSON المُصَفَّى بِرَمْزِ HTTP 200)
+
+@require_GET
+def anomalies_api(request: HttpRequest) -> JsonResponse:
+    raw_threshold = request.GET.get("threshold", "2.0")
+    raw_batch_id = request.GET.get("batch_id")
+
+    try:
+        threshold = float(raw_threshold)
+    except ValueError:
+        return JsonResponse(
+            {"error": "Invalid threshold query parameter; must be a number."},
+            status=400,
+        )
+
+    if threshold <= 0:
+        return JsonResponse(
+            {"error": "threshold must be greater than 0."},
+            status=400,
+        )
+
+    batch_id: int | None = None
+    if raw_batch_id is not None and raw_batch_id != "":
