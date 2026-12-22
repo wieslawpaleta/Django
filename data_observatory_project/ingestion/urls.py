@@ -1,7 +1,8 @@
-from django.urls import path # Import path function to map URL patterns to views (اسْتَوْرِدْ دَالَّةَ path لِرَبْطِ أَنْمَاطِ العَنَاوِينِ بِالعُرُوضِ)
+from django.urls import path # Import path for URL routing (اسْتَوْرِدْ path لِتَوْجِيهِ العَنَاوِينِ)
 
-from ingestion.views import analytics_summary_api # Import our analytics JSON view function (اسْتَوْرِدْ دَالَّةَ عَرْضِ JSON التَّحْلِيلِيِّ الخَاصَّةَ بِنَا)
+from ingestion.views import analytics_summary_api, anomalies_api # Import summary and anomaly views (اسْتَوْرِدْ عَرْضَيِ المُلَخَّصِ وَالشُّذُوذِ)
 
-urlpatterns = [ # List of URL routes belonging to the ingestion app (قَائِمَةُ مَسَارَاتِ العَنَاوِينِ التَّابِعَةِ لِتَطْبِيقِ ingestion)
-    path("api/analytics/summary/", analytics_summary_api, name="analytics_summary_api"), # Map /api/analytics/summary/ to analytics_summary_api (ارْبِطْ /api/analytics/summary/ بِدَالَّةِ analytics_summary_api)
-] # Close urlpatterns list (أَغْلِقْ قَائِمَةَ urlpatterns)
+urlpatterns = [ # App URL patterns (أَنْمَاطُ عَنَاوِينِ التَّطْبِيقِ)
+    path("api/analytics/summary/", analytics_summary_api, name="analytics_summary_api"), # Summary endpoint (نِقْطَةُ نِهَايَةِ المُلَخَّصِ)
+    path("api/analytics/anomalies/", anomalies_api, name="anomalies_api"), # Anomaly detection endpoint (نِقْطَةُ نِهَايَةِ اكْتِشَافِ الشُّذُوذِ)
+] # Close urlpatterns (أَغْلِقْ urlpatterns)

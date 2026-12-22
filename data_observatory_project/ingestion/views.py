@@ -28,24 +28,34 @@ def analytics_summary_api(request: HttpRequest) -> JsonResponse: # Define analyt
     ) # Close get_category_analytics call (أَغْلِقِ اسْتِدْعَاءَ get_category_analytics)
     return JsonResponse(data) # Return filtered summary JSON with HTTP 200 (أَرْجِعْ مُلَخَّصَ JSON المُصَفَّى بِرَمْزِ HTTP 200)
 
-@require_GET
-def anomalies_api(request: HttpRequest) -> JsonResponse:
-    raw_threshold = request.GET.get("threshold", "2.0")
-    raw_batch_id = request.GET.get("batch_id")
+@require_GET # Allow only HTTP GET requests to the anomalies endpoint (اسْمَحْ بِطَلَبَاتِ HTTP GET فَقَطْ لِنِقْطَةِ نِهَايَةِ الشُّذُوذِ)
+def anomalies_api(request: HttpRequest) -> JsonResponse: # Define JSON endpoint returning feature summary and z-score anomalies (عَرِّفْ نِقْطَةَ نِهَايَةِ JSON تُرْجِعُ مُلَخَّصَ الخَصَائِصِ وَشُذُوذِ Z-Score)
+    raw_threshold = request.GET.get("threshold", "2.0") # Read optional threshold query param, defaulting to 2.0 (اقْرَأْ مُعَامِلَ threshold الِاخْتِيَارِيَّ بِقِيمَةٍ افْتِرَاضِيَّةٍ 2.0)
+    raw_batch_id = request.GET.get("batch_id") # Read optional batch_id query param (اقْرَأْ مُعَامِلَ batch_id الِاخْتِيَارِيَّ)
 
-    try:
-        threshold = float(raw_threshold)
-    except ValueError:
-        return JsonResponse(
-            {"error": "Invalid threshold query parameter; must be a number."},
-            status=400,
-        )
+    try: # Parse threshold as a positive finite float (حَلِّلْ threshold كَعَدَدٍ عَشْرِيٍّ مُوجَبٍ مَحْدُودٍ)
+        threshold = float(raw_threshold) # Convert threshold string to float (حَوِّلْ نَصَّ threshold إِلَى رَقْمٍ عَشْرِيٍّ)
+    except ValueError: # Reject non-numeric threshold values (ارْفُضْ قِيَمَ threshold غَيْرَ الرَّقْمِيَّةِ)
+        return JsonResponse( # Return HTTP 400 JSON error (أَرْجِعْ خَطَأَ JSON بِرَمْزِ HTTP 400)
+            {"error": "Invalid threshold query parameter; must be a number."}, # Explain validation failure (اشْرَحْ سَبَبَ فَشَلِ التَّحَقُّقِ)
+            status=400, # Set HTTP status to 400 Bad Request (عَيِّنْ حَالَةَ HTTP إِلَى 400)
+        ) # Close error response (أَغْلِقِ اسْتِجَابَةَ الخَطَأِ)
 
-    if threshold <= 0:
-        return JsonResponse(
-            {"error": "threshold must be greater than 0."},
-            status=400,
-        )
+    if threshold <= 0: # Ensure threshold is strictly positive (تَأَكَّدْ أَنَّ threshold مُوجَبٌ تَمَامًا)
+        return JsonResponse( # Return HTTP 400 for non-positive threshold (أَرْجِعْ HTTP 400 لِعَتَبَةٍ غَيْرِ مُوجَبَةٍ)
+            {"error": "threshold must be greater than 0."}, # Explain constraint (اشْرَحِ القَيْدَ)
+            status=400, # Set HTTP status to 400 (عَيِّنْ حَالَةَ HTTP إِلَى 400)
+        ) # Close error response (أَغْلِقِ اسْتِجَابَةَ الخَطَأِ)
 
-    batch_id: int | None = None
-    if raw_batch_id is not None and raw_batch_id != "":
+    batch_id: int | None = None # Default batch_id to None when omitted (اجْعَلِ القِيمَةَ الِافْتِرَاضِيَّةَ لِـ batch_id هِيَ None عِنْدَ حَذْفِهِ)
+    if raw_batch_id is not None and raw_batch_id != "": # Check if batch_id was provided (تَحَقَّقْ مَا إِذَا تَمَّ تَقْدِيمُ batch_id)
+        try: # Parse batch_id as integer (حَلِّلْ batch_id كَعَدَدٍ صَحِيحٍ)
+            batch_id = int(raw_batch_id) # Convert batch_id string to int (حَوِّلْ نَصَّ batch_id إِلَى عَدَدٍ صَحِيحٍ)
+        except ValueError: # Reject non-integer batch_id (ارْفُضْ batch_id غَيْرَ الرَّقْمِيِّ الصَّحِيحِ)
+            return JsonResponse( # Return HTTP 400 JSON error (أَرْجِعْ خَطَأَ JSON بِرَمْزِ HTTP 400)
+                {"error": "Invalid batch_id query parameter; must be an integer."}, # Explain validation failure (اشْرَحْ سَبَبَ فَشَلِ التَّحَقُّقِ)
+                status=400, # Set HTTP status to 400 (عَيِّنْ حَالَةَ HTTP إِلَى 400)
+            ) # Close error response (أَغْلِقِ اسْتِجَابَةَ الخَطَأِ)
+
+    payload = detect_zscore_anomalies(threshold=threshold, batch_id=batch_id) # Compute feature summaries and anomalies (احْسُبْ مُلَخَّصَ الخَصَائِصِ وَحَالَاتِ الشُّذُوذِ)
+    return JsonResponse(payload) # Return JSON response with HTTP 200 (أَرْجِعِ اسْتِجَابَةَ JSON بِرَمْزِ HTTP 200)
