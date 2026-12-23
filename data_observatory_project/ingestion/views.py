@@ -1,5 +1,5 @@
 from django.shortcuts import render
-from django.http import HttpRequest, JsonResponse # Import request type and JSON HTTP response class (اسْتَوْرِدْ نَوْعَ الطَّلَبِ وَفِئَةَ اسْتِجَابَةِ JSON لِـ HTTP)
+from django.http import HttpRequest, HttpResponse, JsonResponse # Import request type and JSON HTTP response class (اسْتَوْرِدْ نَوْعَ الطَّلَبِ وَفِئَةَ اسْتِجَابَةِ JSON لِـ HTTP)
 from django.views.decorators.http import require_GET # Import decorator that allows only HTTP GET requests (اسْتَوْرِدِ المُزَخْرِفَ الَّذِي يَسْمَحُ بِطَلَبَاتِ HTTP GET فَقَطْ)
 
 from ingestion.services import detect_zscore_anomalies, get_category_analytics # Import analytics aggregation helper function (اسْتَوْرِدْ دَالَّةَ التَّجْمِيعِ التَّحْلِيلِيِّ المُسَاعِدَةَ)
@@ -59,3 +59,12 @@ def anomalies_api(request: HttpRequest) -> JsonResponse: # Define JSON endpoint 
 
     payload = detect_zscore_anomalies(threshold=threshold, batch_id=batch_id) # Compute feature summaries and anomalies (احْسُبْ مُلَخَّصَ الخَصَائِصِ وَحَالَاتِ الشُّذُوذِ)
     return JsonResponse(payload) # Return JSON response with HTTP 200 (أَرْجِعِ اسْتِجَابَةَ JSON بِرَمْزِ HTTP 200)
+
+@require_GET
+def dashboard_view(request: HttpResponse) -> HttpResponse:
+    summary = get_category_analytics()
+    anomaly_data = detect_zscore_anomalies(threshold=1.5)
+
+    overall = summary["overall"]
+    rows_html = ""
+    for item in summary["by_category"]:
