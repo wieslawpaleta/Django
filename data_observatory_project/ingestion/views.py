@@ -60,11 +60,45 @@ def anomalies_api(request: HttpRequest) -> JsonResponse: # Define JSON endpoint 
     payload = detect_zscore_anomalies(threshold=threshold, batch_id=batch_id) # Compute feature summaries and anomalies (احْسُبْ مُلَخَّصَ الخَصَائِصِ وَحَالَاتِ الشُّذُوذِ)
     return JsonResponse(payload) # Return JSON response with HTTP 200 (أَرْجِعِ اسْتِجَابَةَ JSON بِرَمْزِ HTTP 200)
 
-@require_GET
-def dashboard_view(request: HttpResponse) -> HttpResponse:
-    summary = get_category_analytics()
-    anomaly_data = detect_zscore_anomalies(threshold=1.5)
+@require_GET # Allow only HTTP GET requests for the home page (اسْمَحْ بِطَلَبَاتِ HTTP GET فَقَطْ لِلصَّفْحَةِ الرَّئِيسِيَّةِ)
+def dashboard_view(request: HttpRequest) -> HttpResponse: # Define a simple HTML dashboard view at / (عَرِّفْ عَرْضَ لَوْحَةِ مَعْلُومَاتِ HTML بَسِيطًا عَلَى الرَّابِطِ /)
+    summary = get_category_analytics() # Fetch overall and per-category stats (اجْلِبِ الإِحْصَاءَاتِ العَامَّةَ وَلِكُلِّ فِئَةٍ)
+    anomaly_data = detect_zscore_anomalies(threshold=1.5) # Fetch anomalies using threshold 1.5 (اجْلِبْ حَالَاتِ الشُّذُوذِ بِعَتَبَةِ 1.5)
 
-    overall = summary["overall"]
-    rows_html = ""
-    for item in summary["by_category"]:
+    overall = summary["overall"] # Extract overall summary dict (اسْتَخْرِجْ قَامُوسَ المُلَخَّصِ العَامِّ)
+    rows_html = "" # Prepare empty HTML string for category table rows (هَيِّئْ نَصَّ HTML فَارِغًا لِصُفُوفِ جَدْوَلِ الفِئَاتِ)
+    for item in summary["by_category"]: # Loop through each category aggregate row (مُرَّ عَلَى كُلِّ صَفِّ تَجْمِيعٍ لِكُلِّ فِئَةٍ)
+        avg_val = f"{item['avg_metric']:.2f}" if item["avg_metric"] is not None else "—" # Format average nicely or show dash (نَسِّقِ المُتَوَسِّطَ بِشَكْلٍ جَمِيلٍ أَوْ أَظْهِرْ شَرْطَةً)
+        rows_html += ( # Append one HTML table row for this category (أَلْحِقْ صَفَّ جَدْوَلِ HTML وَاحِدًا لِهَذِهِ الفِئَةِ)
+            f"<tr><td>{item['category']}</td><td>{item['record_count']}</td>" # Category name and count cells (خَلِيَّتَا اسْمِ الفِئَةِ وَالعَدَدِ)
+            f"<td>{avg_val}</td><td>{item['min_metric']}</td><td>{item['max_metric']}</td></tr>" # Avg, min, and max cells (خَلَايَا المُتَوَسِّطِ وَالأَدْنَى وَالأَقْصَى)
+        ) # Close row string (أَغْلِقْ نَصَّ الصَّفِّ)
+
+    html = f"""<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Data Observatory</title>
+  <style>
+    body {{ font-family: system-ui, sans-serif; max-width: 800px; margin: 2rem auto; padding: 0 1rem; }}
+    table {{ width: 100%; border-collapse: collapse; margin: 1rem 0; }}
+    th, td {{ border: 1px solid #ddd; padding: 0.6rem; text-align: left; }}
+    th {{ background: #f4f4f4; }}
+    .links a {{ margin-right: 1rem; }}
+  </style>
+</head>
+<body>
+  <h1>Data Ingestion &amp; Analytics Observatory</h1>
+  <p><strong>Total cleaned records:</strong> {overall["total_records"]} | <strong>Flagged anomalies (z &ge; 1.5):</strong> {anomaly_data["anomaly_count"]}</p>
+  <table>
+    <thead><tr><th>Category</th><th>Count</th><th>Avg</th><th>Min</th><th>Max</th></tr></thead>
+    <tbody>{rows_html or "<tr><td colspan='5'>No data yet. Run ingest_data.</td></tr>"}</tbody>
+  </table>
+  <div class="links">
+    <a href="/api/analytics/summary/">Summary JSON API</a>
+    <a href="/api/analytics/anomalies/">Anomalies JSON API</a>
+    <a href="/admin/">Admin Panel</a>
+  </div>
+</body>
+</html>""" # Build simple standalone HTML page string (ابْنِ نَصَّ صَفْحَةِ HTML مُسْتَقِلَّةٍ بَسِيطَةٍ)
+    return HttpResponse(html) # Send HTML page back to the browser (أَرْسِلْ صَفْحَةَ HTML إِلَى المُتَصَفِّحِ)
