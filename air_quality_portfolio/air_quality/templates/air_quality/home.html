@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<!-- Declara que es un documento HTML5 (HTML5文書（ぶんしょ）であることを宣言（せんげん）する) -->
+<html lang="en">
+<head>
+    <!-- Establece la codificación UTF-8 para que las tildes y símbolos se vean bien (アクセントや記号（きごう）が正（ただ）しく表示（ひょうじ）されるようUTF-8を指定（してい）する) -->
+    <meta charset="UTF-8">
+    <!-- Título de la página que aparece en la pestaña del navegador (ブラウザのタブに表示（ひょうじ）されるページタイトル) -->
+    <title>Air Quality Portfolio</title>
+    <!-- CSS sencillo en línea para dar espacio y bordes legibles (余白（よはく）と枠線（わくせん）を見（み）やすくするための簡易（かんい）CSS) -->
+    <style>
+        body { font-family: Arial, sans-serif; margin: 2rem; }
+        table { border-collapse: collapse; width: 100%; max-width: 800px; }
+        th, td { border: 1px solid #ccc; padding: 0.6rem; text-align: left; }
+        th { background-color: #f4f4f4; }
+    </style>
+</head>
+<body>
+    <!-- Encabezado principal de la página (ページ上（じょう）の大見出（おおみだ）し) -->
+    <h1>Global Air Quality Tracker</h1>
+
+    <!-- Tabla que muestra cada ciudad y su última lectura (各都市（かくとし）と最新（さいしん）の測定値（そくていち）を表示（ひょうじ）する表（ひょう）) -->
+    <table>
+        <thead>
+            <tr>
+                <!-- Cabeceras de las columnas (列（れつ）の見出（みだ）し) -->
+                <th>City</th>
+                <th>Country</th>
+                <th>PM2.5</th>
+                <th>European AQI</th>
+                <th>Recorded At</th>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- Bucle de plantilla de Django que recorre city_rows enviado desde views.py (views.pyから渡（わた）されたcity_rowsをループ処理（しょり）する) -->
+            {% for row in city_rows %}
+            <tr>
+                <!-- Muestra el nombre de la ciudad de forma segura (都市名（としめい）をエスケープして出力（しゅつりょく）する) -->
+                <td>{{ row.city.name }}</td>
+                <!-- Muestra el nombre del país (国名（こくめい）を出力（しゅつりょく）する) -->
+                <td>{{ row.city.country }}</td>
+                <!-- Muestra el último PM2.5 o un guion si aún no hay lectura (最新（さいしん）のPM2.5を表示（ひょうじ）し、なければ「-」を出す) -->
+                <td>{{ row.latest.pm25|default:"-" }}</td>
+                <!-- Muestra el último AQI europeo o un guion (最新（さいしん）のAQIを表示（ひょうじ）し、なければ「-」を出す) -->
+                <td>{{ row.latest.aqi|default:"-" }}</td>
+                <!-- Muestra la fecha y hora si existe (日時（にちじ）があれば表示（ひょうじ）する) -->
+                <td>{{ row.latest.recorded_at|default:"-" }}</td>
+            </tr>
+            <!-- Fila alternativa cuando todavía no hay ciudades en la base de datos (都市（とし）がまだ登録（とうろく）されていない場合（ばあい）の代替行（だいたいぎょう）) -->
+            {% empty %}
+            <tr>
+                <td colspan="5">No cities found. Add some in Django Admin and run fetch_air_quality.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</body>
+</html>
