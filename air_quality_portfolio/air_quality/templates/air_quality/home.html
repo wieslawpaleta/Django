@@ -9,7 +9,8 @@
     <!-- CSS sencillo en línea para dar espacio y bordes legibles (余白（よはく）と枠線（わくせん）を見（み）やすくするための簡易（かんい）CSS) -->
     <style>
         body { font-family: Arial, sans-serif; margin: 2rem; }
-        table { border-collapse: collapse; width: 100%; max-width: 800px; }
+        form { margin-bottom: 1.5rem; }
+        table { border-collapse: collapse; width: 100%; max-width: 850px; margin-bottom: 2rem; }
         th, td { border: 1px solid #ccc; padding: 0.6rem; text-align: left; }
         th { background-color: #f4f4f4; }
     </style>
@@ -17,6 +18,28 @@
 <body>
     <!-- Encabezado principal de la página (ページ上（じょう）の大見出（おおみだ）し) -->
     <h1>Global Air Quality Tracker</h1>
+
+    <!-- Formulario GET que envía "?city=..." al pulsar Filtrar (「Filtrar」を押（お）すと「?city=...」を送（おく）るGETフォーム) -->
+    <form method="get">
+        <!-- Etiqueta asociada al desplegable de ciudades (都市（とし）プルダウンに紐付（ひもづ）くラベル) -->
+        <label for="city-select">Ciudad:</label>
+        <!-- Desplegable con todas las ciudades de la base de datos (DBの全都市（ぜんとし）を並（なら）べるプルダウン) -->
+        <select id="city-select" name="city">
+            <!-- Opción vacía para ver todas las ciudades (全都市（ぜんとし）を表示（ひょうじ）するための空（から）の選択肢（せんたくし）) -->
+            <option value="">Todas las ciudades</option>
+            <!-- Recorre todas las ciudades enviadas desde views.py (views.pyから渡（わた）された全都市（ぜんとし）をループする) -->
+            {% for city in all_cities %}
+                <!-- Marca "selected" si el id coincide con el filtro activo (現在（げんざい）のフィルターとidが一致（いっち）したら選択状態（せんたくじょうたい）にする) -->
+                <option value="{{ city.id }}" {% if city.id|stringformat:"s" == selected_city_id %}selected{% endif %}>
+                    {{ city.name }} ({{ city.country }})
+                </option>
+            {% endfor %}
+        </select>
+        <!-- Botón que envía el formulario (フォームを送信（そうしん）するボタン) -->
+        <button type="submit">Filtrar</button>
+        <!-- Enlace para quitar el filtro y volver a la portada sin parámetros (フィルターを解除（かいじょ）して全表示（ぜんひょうじ）に戻（もど）るリンク) -->
+        <a href="{% url 'home' %}">Limpiar</a>
+    </form>
 
     <!-- Tabla que muestra cada ciudad y su última lectura (各都市（かくとし）と最新（さいしん）の測定値（そくていち）を表示（ひょうじ）する表（ひょう）) -->
     <table>
@@ -53,5 +76,34 @@
             {% endfor %}
         </tbody>
     </table>
+
+    <!-- Muestra el historial solo cuando hay una ciudad filtrada (都市（とし）が絞（しぼ）り込（こ）まれている時（とき）だけ履歴（りれき）を表示（ひょうじ）する) -->
+    {% if selected_city_id %}
+        <h2>Historial de lecturas (últimas 20)</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>PM2.5</th>
+                    <th>European AQI</th>
+                    <th>Recorded At</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Recorre las lecturas históricas de la ciudad elegida (選（えら）ばれた都市（とし）の測定履歴（そくていりれき）をループする) -->
+                {% for reading in history_readings %}
+                <tr>
+                    <td>{{ reading.pm25|default:"-" }}</td>
+                    <td>{{ reading.aqi|default:"-" }}</td>
+                    <td>{{ reading.recorded_at }}</td>
+                </tr>
+                <!-- Si esa ciudad aún no tiene lecturas guardadas (まだ測定値（そくていち）がない場合（ばあい）の表示（ひょうじ）) -->
+                {% empty %}
+                <tr>
+                    <td colspan="3">Sin lecturas guardadas todavía.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
 </body>
 </html>
