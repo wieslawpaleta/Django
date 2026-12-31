@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<!-- Declara que es un documento HTML5 (HTML5文書（ぶんしょ）であることを宣言（せんげん）する) -->
-<html lang="en">
+<!-- Indica que el documento usa el estándar HTML5 (HTML5文書（ぶんしょ）であることを示（しめ）す) -->
+<html lang="es">
 <head>
-    <!-- Establece la codificación UTF-8 para que las tildes y símbolos se vean bien (アクセントや記号（きごう）が正（ただ）しく表示（ひょうじ）されるようUTF-8を指定（してい）する) -->
+    <!-- Configura UTF-8 para mostrar tildes, ñ y caracteres japoneses (アクセントや日本語文字（にほんごもじ）を表示（ひょうじ）するためUTF-8を指定（してい）する) -->
     <meta charset="UTF-8">
-    <!-- Título de la página que aparece en la pestaña del navegador (ブラウザのタブに表示（ひょうじ）されるページタイトル) -->
+    <!-- Título mostrado en la pestaña del navegador (ブラウザのタブに表示（ひょうじ）されるタイトル) -->
     <title>Air Quality Portfolio</title>
-    <!-- CSS sencillo en línea para dar espacio y bordes legibles (余白（よはく）と枠線（わくせん）を見（み）やすくするための簡易（かんい）CSS) -->
+    <!-- Estilos básicos para separar el formulario y las tablas (フォームと表（ひょう）を見（み）やすくする基本（きほん）CSS) -->
     <style>
         body { font-family: Arial, sans-serif; margin: 2rem; }
         form { margin-bottom: 1.5rem; }
@@ -16,7 +16,7 @@
     </style>
 </head>
 <body>
-    <!-- Encabezado principal de la página (ページ上（じょう）の大見出（おおみだ）し) -->
+    <!-- Título principal de la página (ページの大見出（おおみだ）し) -->
     <h1>Global Air Quality Tracker</h1>
 
     <!-- Formulario GET que envía "?city=..." al pulsar Filtrar (「Filtrar」を押（お）すと「?city=...」を送（おく）るGETフォーム) -->
@@ -41,11 +41,10 @@
         <a href="{% url 'home' %}">Limpiar</a>
     </form>
 
-    <!-- Tabla que muestra cada ciudad y su última lectura (各都市（かくとし）と最新（さいしん）の測定値（そくていち）を表示（ひょうじ）する表（ひょう）) -->
+    <!-- Tabla con la última lectura por ciudad (都市別（としべつ）の最新測定値（さいしんそくていち）を表（ひょう）す表（ひょう）) -->
     <table>
         <thead>
             <tr>
-                <!-- Cabeceras de las columnas (列（れつ）の見出（みだ）し) -->
                 <th>City</th>
                 <th>Country</th>
                 <th>PM2.5</th>
@@ -54,24 +53,19 @@
             </tr>
         </thead>
         <tbody>
-            <!-- Bucle de plantilla de Django que recorre city_rows enviado desde views.py (views.pyから渡（わた）されたcity_rowsをループ処理（しょり）する) -->
+            <!-- Recorre las filas filtradas por views.py (views.pyで絞（しぼ）り込（こ）まれた行（ぎょう）をループする) -->
             {% for row in city_rows %}
             <tr>
-                <!-- Muestra el nombre de la ciudad de forma segura (都市名（としめい）をエスケープして出力（しゅつりょく）する) -->
                 <td>{{ row.city.name }}</td>
-                <!-- Muestra el nombre del país (国名（こくめい）を出力（しゅつりょく）する) -->
                 <td>{{ row.city.country }}</td>
-                <!-- Muestra el último PM2.5 o un guion si aún no hay lectura (最新（さいしん）のPM2.5を表示（ひょうじ）し、なければ「-」を出す) -->
                 <td>{{ row.latest.pm25|default:"-" }}</td>
-                <!-- Muestra el último AQI europeo o un guion (最新（さいしん）のAQIを表示（ひょうじ）し、なければ「-」を出す) -->
                 <td>{{ row.latest.aqi|default:"-" }}</td>
-                <!-- Muestra la fecha y hora si existe (日時（にちじ）があれば表示（ひょうじ）する) -->
                 <td>{{ row.latest.recorded_at|default:"-" }}</td>
             </tr>
-            <!-- Fila alternativa cuando todavía no hay ciudades en la base de datos (都市（とし）がまだ登録（とうろく）されていない場合（ばあい）の代替行（だいたいぎょう）) -->
+            <!-- Mensaje si no hay coincidencias (一致（いっち）するデータがない場合（ばあい）の表示（ひょうじ）) -->
             {% empty %}
             <tr>
-                <td colspan="5">No cities found. Add some in Django Admin and run fetch_air_quality.</td>
+                <td colspan="5">No hay ciudades para ese filtro.</td>
             </tr>
             {% endfor %}
         </tbody>
