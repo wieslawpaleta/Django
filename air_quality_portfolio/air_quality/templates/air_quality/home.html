@@ -6,14 +6,17 @@
     <meta charset="UTF-8">
     <!-- Título mostrado en la pestaña del navegador (ブラウザのタブに表示（ひょうじ）されるタイトル) -->
     <title>Air Quality Portfolio</title>
-    <!-- Estilos básicos para separar el formulario y las tablas (フォームと表（ひょう）を見（み）やすくする基本（きほん）CSS) -->
+    <!-- Estilos básicos para separar el formulario, el gráfico y las tablas (フォーム・グラフ・表（ひょう）を見（み）やすくする基本（きほん）CSS) -->
     <style>
         body { font-family: Arial, sans-serif; margin: 2rem; }
         form { margin-bottom: 1.5rem; }
+        .chart-box { max-width: 850px; margin-bottom: 2rem; }
         table { border-collapse: collapse; width: 100%; max-width: 850px; margin-bottom: 2rem; }
         th, td { border: 1px solid #ccc; padding: 0.6rem; text-align: left; }
         th { background-color: #f4f4f4; }
     </style>
+    <!-- Carga la librería Chart.js desde CDN para dibujar gráficos (グラフ描画（びょうが）のためCDNからChart.jsライブラリを読（よ）み込（こ）む) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
     <!-- Título principal de la página (ページの大見出（おおみだ）し) -->
@@ -71,8 +74,15 @@
         </tbody>
     </table>
 
-    <!-- Muestra el historial solo cuando hay una ciudad filtrada (都市（とし）が絞（しぼ）り込（こ）まれている時（とき）だけ履歴（りれき）を表示（ひょうじ）する) -->
+    <!-- Muestra el gráfico y el historial solo cuando hay una ciudad filtrada (都市（とし）が絞（しぼ）り込（こ）まれている時（とき）だけグラフと履歴（りれき）を表示（ひょうじ）する) -->
     {% if selected_city_id %}
+        <h2>Tendencia de PM2.5 y AQI (últimas 20 lecturas)</h2>
+        <!-- Contenedor que limita el ancho del gráfico (グラフの幅（はば）を制限（せいげん）するコンテナ) -->
+        <div class="chart-box">
+            <!-- Lienzo donde Chart.js pintará el gráfico (Chart.jsがグラフを描（か）くキャンバス要素（ようそ）) -->
+            <canvas id="airQualityChart"></canvas>
+        </div>
+
         <h2>Historial de lecturas (últimas 20)</h2>
         <table>
             <thead>
@@ -98,6 +108,59 @@
                 {% endfor %}
             </tbody>
         </table>
+
+        <!-- Script que inicializa el gráfico usando los arrays JSON enviados por Django (Djangoから渡（わた）されたJSON配列（はいれつ）でグラフを初期化（しょきか）するスクリプト) -->
+        <script>
+            // Obtiene el contexto 2D del elemento canvas (canvas要素（ようそ）の2D描画（びょうが）コンテキストを取得（しゅとく）する)
+            const ctx = document.getElementById('airQualityChart').getContext('2d');
+            // Parsea las etiquetas de fecha/hora desde JSON (JSONから日時（にちじ）ラベルを配列（はいれつ）に変換（へんかん）する)
+            const labels = JSON.parse('{{ chart_labels_json|escapejs }}');
+            // Parsea la serie de valores PM2.5 (PM2.5の数値列（すうちれつ）を配列（はいれつ）に変換（へんかん）する)
+            const pm25Data = JSON.parse('{{ chart_pm25_json|escapejs }}');
+            // Parsea la serie de valores de AQI europeo (欧州（おうしゅう）AQIの数値列（すうちれつ）を配列（はいれつ）に変換（へんかん）する)
+            const aqiData = JSON.parse('{{ chart_aqi_json|escapejs }}');
+
+            // Crea una instancia de Chart de tipo línea con dos ejes Y (2軸（じく）の折（お）れ線（せん）グラフインスタンスを生成（せいせい）する)
+            new Chart(ctx, {
+                // Tipo de gráfico: líneas (グラフの種類（しゅるい）：折（お）れ線（せん）)
+                type: 'line',
+                // Datos del gráfico: eje X y dos series (グラフデータ：X軸（じく）と2つの系列（けいれつ）)
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'PM2.5 (µg/m³)',
+                            data: pm25Data,
+                            yAxisID: 'yPm25',
+                            tension: 0.25
+                        },
+                        {
+                            label: 'European AQI',
+                            data: aqiData,
+                            yAxisID: 'yAqi',
+                            tension: 0.25
+                        }
+                    ]
+                },
+                // Opciones de diseño y escalas separadas para PM2.5 y AQI (PM2.5とAQIで別々（べつべつ）の目盛（めも）りを設定（せってい）するオプション)
+                options: {
+                    responsive: true,
+                    scales: {
+                        yPm25: {
+                            type: 'linear',
+                            position: 'left',
+                            title: { display: true, text: 'PM2.5' }
+                        },
+                        yAqi: {
+                            type: 'linear',
+                            position: 'right',
+                            grid: { drawOnChartArea: false },
+                            title: { display: true, text: 'European AQI' }
+                        }
+                    }
+                }
+            });
+        </script>
     {% endif %}
 </body>
 </html>
