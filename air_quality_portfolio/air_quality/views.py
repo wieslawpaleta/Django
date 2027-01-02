@@ -7,6 +7,12 @@ from django.shortcuts import render
 # Importa los modelos City y AirQualityReading desde models.py de esta app (同（おな）じアプリのmodels.pyからCityとAirQualityReadingモデルを読み込（よみこ）む)
 from .models import AirQualityReading, City
 
+# Importa "JsonResponse" para devolver respuestas en formato JSON desde Django (DjangoからJSON形式（けいしき）のレスポンスを返（かえ）すためJsonResponseを読み込（よみこ）む)
+from django.http import JsonResponse
+
+# Importa "get_object_or_404" para devolver 404 si una ciudad no existe (都市（とし）が存在（そんざい）しない場合（ばあい）に404を返（かえ）すためget_object_or_404を読み込（よみこ）む)
+from django.shortcuts import get_object_or_404
+
 
 # Define la vista "home" que recibe la petición HTTP del navegador (ブラウザからのHTTPリクエストを受（う）け取（と）るhomeビューを定義（ていぎ）する)
 def home(request):
@@ -75,3 +81,12 @@ def home(request):
 
     # Renderiza home.html con los datos del contexto y devuelve la respuesta (コンテキストを使（つか）ってhome.htmlを描画（びょうが）し、レスポンスを返（かえ）す)
     return render(request, 'air_quality/home.html', context)
+
+def api_latest_readings(request):
+    city_id = request.GET.get('city')
+    cities_qs = City.objects.prefetch_related('readings').order_by('name')
+
+    if city_id:
+        cities_qs = cities_qs.filter(id=city_id)
+
+    results = []
